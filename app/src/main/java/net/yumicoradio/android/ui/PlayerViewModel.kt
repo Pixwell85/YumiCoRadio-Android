@@ -6,17 +6,20 @@ package net.yumicoradio.android.ui
 import android.app.Application
 import android.content.ComponentName
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.yumicoradio.android.YumiApp
+import net.yumicoradio.android.ui.theme.DesktopBackground
 import net.yumicoradio.android.BuildConfig
 import net.yumicoradio.android.chat.ChatVideoExternalHandoffState
 import net.yumicoradio.android.playback.Equalizer
@@ -46,8 +49,35 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val _playbackRequested = MutableStateFlow(false)
     val playbackRequested: StateFlow<Boolean> = _playbackRequested.asStateFlow()
 
+    /**
+     * The BUFFER light. Lit while the player rebuffers with playback wanted, and held for
+     * [BUFFER_HOLD_MS] after it recovers, as the website holds `#tp-ind-buffer`: a start that
+     * buffers for a few milliseconds would otherwise never be seen.
+     */
+    private val _bufferLit = MutableStateFlow(false)
+    val bufferLit: StateFlow<Boolean> = _bufferLit.asStateFlow()
+    private var bufferHold: kotlinx.coroutines.Job? = null
+
+    private fun setBuffering(buffering: Boolean) {
+        if (buffering) {
+            bufferHold?.cancel()
+            bufferHold = null
+            _bufferLit.value = true
+        } else if (_bufferLit.value && bufferHold == null) {
+            bufferHold = viewModelScope.launch {
+                kotlinx.coroutines.delay(BUFFER_HOLD_MS)
+                _bufferLit.value = false
+                bufferHold = null
+            }
+        }
+    }
+
     private val _volume = MutableStateFlow(1f)
     val volume: StateFlow<Float> = _volume.asStateFlow()
+
+    private val _sleepDeadlineMs = MutableStateFlow<Long?>(null)
+    val sleepDeadlineMs: StateFlow<Long?> = _sleepDeadlineMs.asStateFlow()
+    private var sleepStatusRequest = 0L
 
     val nowPlaying: StateFlow<NowPlaying> = yumi.metadata.nowPlaying
     val recent: StateFlow<List<RecentTrack>> = yumi.metadata.recent
@@ -55,6 +85,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         yumi.prefs.quality.stateIn(viewModelScope, SharingStarted.Eagerly, StreamQuality.DEFAULT)
     val darkMode: StateFlow<Boolean> =
         yumi.prefs.darkMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val desktopBackground: StateFlow<DesktopBackground?> =
+        yumi.prefs.desktopBackground.map(DesktopBackground::parse)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setDesktopBackground(bg: DesktopBackground?) {
+        viewModelScope.launch { yumi.prefs.setDesktopBackground(bg?.encode()) }
+    }
+
+    val miniPlayerVisible: StateFlow<Boolean> =
+        yumi.prefs.miniPlayerVisible.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setMiniPlayerVisible(visible: Boolean) {
+        viewModelScope.launch { yumi.prefs.setMiniPlayerVisible(visible) }
+    }
+
     val automaticUpdateChecks: StateFlow<Boolean> =
         yumi.prefs.automaticUpdateChecks.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -156,15 +201,25 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             binding = false
             controller = future.get().also { c ->
                 c.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(playing: Boolean) { _isPlaying.value = playing }
+                    // Read on every event, not in onIsPlayingChanged: when Stop takes the session to IDLE the
+                    // controller's isPlaying turns false without that callback firing, and the
+                    // player kept showing LIVE / PLAY over a silent stream.
+                    override fun onEvents(player: Player, events: Player.Events) { _isPlaying.value = player.isPlaying }
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                         _playbackRequested.value = playWhenReady
+                        setBuffering(isBuffering(playWhenReady, c.playbackState))
+                    }
+                    override fun onPlaybackStateChanged(state: Int) {
+                        setBuffering(isBuffering(c.playWhenReady, state))
                     }
                     override fun onVolumeChanged(v: Float) { _volume.value = v }
                 })
                 _isPlaying.value = c.isPlaying
                 _playbackRequested.value = c.playWhenReady
+                // An activity opening onto a stream that is already buffering lights BUFFER now.
+                setBuffering(isBuffering(c.playWhenReady, c.playbackState))
                 c.volume = _volume.value          // apply the persisted volume to the session
+                requestSleepStatus(c, RadioPlaybackService.CMD_SLEEP_STATUS, Bundle.EMPTY)
             }
         }, MoreExecutors.directExecutor())
     }
@@ -178,6 +233,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun play() {
         val c = controller ?: return
         _playbackRequested.value = true
+        // Light BUFFER from the tap itself: the player's own BUFFERING state can come and go
+        // before the first frame is drawn.
+        setBuffering(true)
         setQualityItem(quality.value)
         c.play()
     }
@@ -192,6 +250,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     /** A radio cannot be paused: Stop releases the old stream buffer and position. */
     fun stop() {
         _playbackRequested.value = false
+        bufferHold?.cancel(); bufferHold = null
+        _bufferLit.value = false
         controller?.stop()
     }
 
@@ -266,7 +326,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun startSleep(minutes: Int) {
         val c = controller ?: return
         val args = Bundle().apply { putInt(RadioPlaybackService.KEY_SLEEP_MIN, minutes) }
-        c.sendCustomCommand(SessionCommand(RadioPlaybackService.CMD_SLEEP, Bundle.EMPTY), args)
+        requestSleepStatus(c, RadioPlaybackService.CMD_SLEEP, args)
+    }
+
+    private fun requestSleepStatus(c: MediaController, action: String, args: Bundle) {
+        val request = ++sleepStatusRequest
+        val result = c.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
+        result.addListener({
+            val response = runCatching { result.get() }.getOrNull()
+            viewModelScope.launch {
+                if (request != sleepStatusRequest || response?.resultCode != SessionResult.RESULT_SUCCESS) {
+                    return@launch
+                }
+                _sleepDeadlineMs.value = response.extras
+                    .getLong(RadioPlaybackService.KEY_SLEEP_DEADLINE_MS, 0L)
+                    .takeIf { it > SystemClock.elapsedRealtime() }
+            }
+        }, MoreExecutors.directExecutor())
     }
 
     private fun setQualityItem(q: StreamQuality) {
@@ -275,3 +351,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() { controller?.release(); controller = null }
 }
+
+/** Hold time of the BUFFER light after the stream recovers. The site holds 2 s; the app 1 s. */
+internal const val BUFFER_HOLD_MS = 1_000L
+
+/** Buffering that matters to the listener: the player is filling its buffer while asked to play. */
+internal fun isBuffering(playWhenReady: Boolean, playbackState: Int): Boolean =
+    playWhenReady && playbackState == Player.STATE_BUFFERING

@@ -33,6 +33,8 @@ class PrefsStore(private val context: Context) {
     private val chatSeparatePresenceKey = booleanPreferencesKey("chat_separate_presence")
     private val chatNickColorKey = stringPreferencesKey("chat_nick_color")
     private val darkModeKey = booleanPreferencesKey("dark_mode")
+    private val desktopBackgroundKey = stringPreferencesKey("desktop_background")
+    private val miniPlayerVisibleKey = booleanPreferencesKey("mini_player_visible")
     private val eqEnabledKey = booleanPreferencesKey("eq_enabled")
     private val eqGainsKey = stringPreferencesKey("eq_gains")
     private val chatRememberPasswordKey = booleanPreferencesKey("chat_remember_password")
@@ -231,6 +233,20 @@ class PrefsStore(private val context: Context) {
 
     suspend fun setDarkMode(enabled: Boolean) {
         context.dataStore.edit { it[darkModeKey] = enabled }
+    }
+
+    /** The now-playing strip above the taskbar, in windows other than the player. On by default. */
+    val miniPlayerVisible: Flow<Boolean> = context.dataStore.data.map { it[miniPlayerVisibleKey] ?: true }
+
+    suspend fun setMiniPlayerVisible(visible: Boolean) {
+        context.dataStore.edit { it[miniPlayerVisibleKey] = visible }
+    }
+
+    /** Encoded [net.yumicoradio.android.ui.theme.DesktopBackground], or null to follow the theme. */
+    val desktopBackground: Flow<String?> = context.dataStore.data.map { it[desktopBackgroundKey] }
+
+    suspend fun setDesktopBackground(encoded: String?) {
+        context.dataStore.edit { if (encoded == null) it.remove(desktopBackgroundKey) else it[desktopBackgroundKey] = encoded }
     }
 
     /** Whether the graphic equaliser is switched on. Off by default — the site starts flat too. */

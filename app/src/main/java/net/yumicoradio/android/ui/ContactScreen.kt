@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -67,7 +68,7 @@ fun ColumnScope.ContactContent() {
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        "24/7 Future Funk & City Pop Station",
+                        stringResource(R.string.contact_tagline),
                         fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.Ink,
                     )
                 }
@@ -76,24 +77,37 @@ fun ColumnScope.ContactContent() {
 
         Spacer(Modifier.height(10.dp))
 
-        Win98Fieldset("Direct Contact") {
+        Win98Fieldset(stringResource(R.string.menu_website)) {
+            ContactItem(
+                icon = R.drawable.ic_start_star,
+                label = "Yumi Co. Radio",
+                linkText = "yumicoradio.net",
+                description = stringResource(R.string.contact_website_text),
+                onClick = { uris.openUri("https://yumicoradio.net") },
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        Win98Fieldset(stringResource(R.string.contact_direct)) {
             ContactItem(
                 icon = R.drawable.ic_win_contact,
-                label = "Email Support",
-                linkText = EMAIL,
-                description = "For bugs, issues, feedback, or anything else!",
+                label = stringResource(R.string.contact_email),
+                // The address stays out of sight; the mail app receives it.
+                linkText = stringResource(R.string.contact_email_link),
+                description = stringResource(R.string.contact_email_text),
                 onClick = { openMail(context) },
             )
         }
 
         Spacer(Modifier.height(10.dp))
 
-        Win98Fieldset("Social Networks") {
+        Win98Fieldset(stringResource(R.string.contact_social)) {
             ContactItem(
                 icon = R.drawable.ic_social_lastfm,
-                label = "Last.FM Profile",
+                label = stringResource(R.string.contact_lastfm),
                 linkText = "YumiCoRadio",
-                description = "Track our music history and stats",
+                description = stringResource(R.string.contact_lastfm_text),
                 onClick = { uris.openUri("https://www.last.fm/user/YumiCoRadio/") },
             )
             Spacer(Modifier.height(8.dp))
@@ -101,7 +115,7 @@ fun ColumnScope.ContactContent() {
                 icon = R.drawable.ic_social_x,
                 label = "X (Twitter)",
                 linkText = "@YumiCoRadio",
-                description = "Follow for updates and announcements",
+                description = stringResource(R.string.contact_follow_text),
                 onClick = { uris.openUri("https://twitter.com/YumiCoRadio") },
             )
             Spacer(Modifier.height(8.dp))
@@ -109,29 +123,28 @@ fun ColumnScope.ContactContent() {
                 icon = R.drawable.ic_social_bluesky,
                 label = "BlueSky",
                 linkText = "@yumicoradio.bsky.social",
-                description = "Follow for updates and announcements",
+                description = stringResource(R.string.contact_follow_text),
                 onClick = { uris.openUri("https://bsky.app/profile/yumicoradio.bsky.social") },
             )
         }
 
         Spacer(Modifier.height(10.dp))
 
-        Win98Fieldset("Support & Feedback") {
+        Win98Fieldset(stringResource(R.string.contact_support)) {
             Text(
-                "Enjoying Yumi Co. Radio?",
+                stringResource(R.string.contact_enjoying),
                 fontFamily = W95FA, fontSize = Win98Type.Body, fontWeight = FontWeight.Bold,
                 color = Win98.Ink,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "I'd love to hear from you! Share your thoughts, song requests, or technical " +
-                    "feedback.",
+                stringResource(R.string.contact_feedback),
                 fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.Ink,
                 lineHeight = Win98Type.BodyLineHeight,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "All messages are read and appreciated!",
+                stringResource(R.string.contact_read),
                 fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.Ink,
             )
         }
@@ -152,12 +165,12 @@ fun ColumnScope.ContactContent() {
 private fun openMail(context: Context) {
     val intent = Intent(Intent.ACTION_SENDTO).apply {
         data = Uri.parse("mailto:$EMAIL")
-        putExtra(Intent.EXTRA_SUBJECT, "Yumi Co. Radio app")
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.contact_mail_subject))
     }
     try {
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "No mail app found. Write to $EMAIL", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.contact_no_mail, EMAIL), Toast.LENGTH_LONG).show()
     }
 }
 

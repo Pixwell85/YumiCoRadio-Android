@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -18,33 +19,34 @@ import net.yumicoradio.android.update.UpdateState
 fun UpdateDialog(state: UpdateState, onDismiss: () -> Unit, onOpenFdroid: () -> Unit) {
     when (state) {
         is UpdateState.Available -> Win98Dialog(
-            title = "Update available",
+            title = stringResource(R.string.update_available),
             icon = R.drawable.ic_win_info,
             onDismiss = onDismiss,
             buttons = {
-                Win98Button("Later", onClick = onDismiss)
-                Win98Button("Open F-Droid", onClick = onOpenFdroid)
+                Win98Button(stringResource(R.string.update_later), onClick = onDismiss)
+                Win98Button(stringResource(R.string.update_open_fdroid), onClick = onOpenFdroid)
             },
         ) {
-            DialogCopy("A newer version of Yumi Co. Radio is available on F-Droid.")
+            DialogCopy(stringResource(R.string.update_available_text))
         }
 
         UpdateState.UpToDate -> Win98Dialog(
-            title = "No update available",
+            title = stringResource(R.string.update_none),
             icon = R.drawable.ic_win_info,
             onDismiss = onDismiss,
-            buttons = { Win98Button("OK", onClick = onDismiss) },
+            buttons = { Win98Button(stringResource(R.string.ok), onClick = onDismiss) },
         ) {
-            DialogCopy("You already have the latest version available on F-Droid.")
+            DialogCopy(stringResource(R.string.update_none_text))
         }
 
         is UpdateState.Error -> Win98Dialog(
-            title = "Update check failed",
+            title = stringResource(R.string.update_failed),
             icon = R.drawable.ic_win_info,
             onDismiss = onDismiss,
-            buttons = { Win98Button("OK", onClick = onDismiss) },
+            buttons = { Win98Button(stringResource(R.string.ok), onClick = onDismiss) },
         ) {
-            DialogCopy(state.message, color = Win98.Error)
+            // The exception text is technical and English; the user gets the plain sentence.
+            DialogCopy(stringResource(R.string.update_failed_text), color = Win98.Error)
         }
 
         UpdateState.Idle, UpdateState.Checking -> Unit

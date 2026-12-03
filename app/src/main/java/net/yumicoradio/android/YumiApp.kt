@@ -76,6 +76,7 @@ class YumiApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        net.yumicoradio.android.util.AppText.resolve = { id -> getString(id) }
         prefs = PrefsStore(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0
@@ -121,6 +122,7 @@ class YumiApp : Application(), ImageLoaderFactory {
             scope = appScope,
             accountUsername = { account.state.value.username },
             requestAccountTicket = account::chatTicket,
+            texts = net.yumicoradio.android.chat.ChatTexts.from(this),
         )
 
         // Apply stored audio/chat settings even when Android starts a service before the user opens
@@ -207,7 +209,7 @@ class YumiApp : Application(), ImageLoaderFactory {
                     when (action) {
                         ConnectionServiceAction.START -> {
                             ChatConnectionService.start(this@YumiApp).onFailure {
-                                chat.showNotice("Android could not start background chat protection.")
+                                chat.showNotice(getString(R.string.chat_protection_failed))
                             }
                         }
                         ConnectionServiceAction.STOP -> ChatConnectionService.stop(this@YumiApp)

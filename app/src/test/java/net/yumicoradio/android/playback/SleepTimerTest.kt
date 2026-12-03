@@ -15,12 +15,14 @@ class SleepTimerTest {
         val t = SleepTimer(nowMs = { now })
         t.start(durationMs = 30_000) { fired++ }
         assertTrue(t.isActive)
+        assertEquals(30_000L, t.deadlineMs)
         assertEquals(30_000, t.remainingMs())
         now = 10_000; assertEquals(20_000, t.remainingMs()); t.tick()
         assertEquals(0, fired)
         now = 30_000; t.tick()
         assertEquals(1, fired)
         assertFalse(t.isActive)
+        assertEquals(null, t.deadlineMs)
         now = 40_000; t.tick()             // no double-fire
         assertEquals(1, fired)
     }
@@ -31,6 +33,7 @@ class SleepTimerTest {
         t.start(60_000) { fired++ }
         t.cancel()
         assertFalse(t.isActive)
+        assertEquals(null, t.deadlineMs)
         now = 60_000; t.tick()
         assertEquals(0, fired)
     }

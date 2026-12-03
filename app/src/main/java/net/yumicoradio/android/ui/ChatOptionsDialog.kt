@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -81,16 +83,16 @@ fun ChatOptionsDialog(
     // pinned below.
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
     Win98Dialog(
-        title = "Chat Options",
+        title = stringResource(R.string.chatopt_title),
         onDismiss = onDismiss,
-        buttons = { Win98Button("OK") { onDismiss() } },
+        buttons = { Win98Button(stringResource(R.string.ok)) { onDismiss() } },
     ) {
         Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
-            Text("Nickname colour", fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
+            Text(stringResource(R.string.chatopt_nick_colour), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
             Spacer(Modifier.height(6.dp))
 
             // Live preview: the name the way the chat will draw it.
-            val previewName = nick.ifBlank { "You" }
+            val previewName = nick.ifBlank { stringResource(R.string.chatopt_you) }
             val previewColor = Color(
                 (if (selected.isBlank()) NickColors.forNick(previewName) else selected).toColorInt(),
             )
@@ -98,7 +100,7 @@ fun ChatOptionsDialog(
                 Modifier.fillMaxWidth().sunken().padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Preview:", fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
+                Text(stringResource(R.string.chatopt_preview), fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
                 Spacer(Modifier.width(8.dp))
                 Text("<$previewName>", fontFamily = W95FA, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = previewColor)
             }
@@ -118,23 +120,23 @@ fun ChatOptionsDialog(
             }
 
             Spacer(Modifier.height(10.dp))
-            Text("Notify me about", fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
+            Text(stringResource(R.string.chatopt_notify), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
             Spacer(Modifier.height(2.dp))
             NotificationMode.entries.forEach { mode ->
                 Win98Radio(
                     selected = mode == notifyMode,
-                    label = mode.label,
+                    label = stringResource(mode.label),
                     onSelect = { onNotify(mode) },
                 )
             }
 
             Spacer(Modifier.height(10.dp))
-            Text("Text size", fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
+            Text(stringResource(R.string.chatopt_text_size), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
             Spacer(Modifier.height(2.dp))
             ChatFontSize.entries.forEach { size ->
                 Win98Radio(
                     selected = size == fontSize,
-                    label = size.label,
+                    label = stringResource(size.label),
                     onSelect = { onFontSize(size) },
                 )
             }
@@ -142,24 +144,24 @@ fun ChatOptionsDialog(
             Spacer(Modifier.height(8.dp))
             Win98Checkbox(
                 checked = showTimestamps,
-                label = "Show timestamps",
-                description = "A [HH:mm] time before each message, in channels and PMs.",
+                label = stringResource(R.string.chatopt_timestamps),
+                description = stringResource(R.string.chatopt_timestamps_text),
                 onToggle = onToggleTimestamps,
             )
 
             Spacer(Modifier.height(8.dp))
             Win98Checkbox(
                 checked = separatePresenceActivity,
-                label = "Move join and leave notices to Activity",
-                description = "When off, these notices appear in the regular channels.",
+                label = stringResource(R.string.chatopt_activity),
+                description = stringResource(R.string.chatopt_activity_text),
                 onToggle = onToggleSeparatePresence,
             )
 
             Spacer(Modifier.height(8.dp))
             Win98Checkbox(
                 checked = stayConnected,
-                label = "Stay connected in the background",
-                description = "Keeps a permanent notification and uses battery.",
+                label = stringResource(R.string.chatopt_stay),
+                description = stringResource(R.string.chatopt_stay_text),
                 onToggle = onToggleStay,
             )
             Spacer(Modifier.height(6.dp))
@@ -172,15 +174,15 @@ fun ChatOptionsDialog(
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (atRisk) "⚠ Background reliability" else "Background reliability",
+                        stringResource(if (atRisk) R.string.chatopt_reliability_risk else R.string.chatopt_reliability),
                         fontFamily = W95FA, fontSize = 11.sp,
                         color = if (atRisk) Win98.Error else Win98.Ink,
                     )
                     Spacer(Modifier.weight(1f))
-                    Text("Set up ›", fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
+                    Text(stringResource(R.string.chatopt_set_up), fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
                 }
                 Text(
-                    backgroundReliabilitySummary(stayConnected, batteryExemption, notificationAccess),
+                    stringResource(backgroundReliabilitySummary(stayConnected, batteryExemption, notificationAccess)),
                     fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim,
                 )
             }
@@ -188,12 +190,12 @@ fun ChatOptionsDialog(
             // Only a reserved nickname has a password to remember; hide the section for everyone else.
             if (showReserved) {
                 Spacer(Modifier.height(10.dp))
-                Text("Reserved nickname", fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
+                Text(stringResource(R.string.chatopt_reserved), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
                 Win98Checkbox(
                     checked = rememberPassword,
-                    label = "Remember password",
+                    label = stringResource(R.string.nick_remember),
                     onToggle = onToggleRemember,
-                    description = "Stored encrypted on this device. Anyone who can unlock your phone could then connect as you.",
+                    description = stringResource(R.string.nick_remember_text),
                 )
             }
         }
@@ -226,6 +228,6 @@ private fun AutoChip(isSelected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Auto", fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
+        Text(stringResource(R.string.chatopt_auto), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
     }
 }

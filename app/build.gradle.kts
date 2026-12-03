@@ -25,6 +25,8 @@ tasks.configureEach {
 
 android {
     namespace = "net.yumicoradio.android"
+    // Lists the app's translations to Android 13+, which then offers a per-app language setting.
+    androidResources { generateLocaleConfig = true }
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -38,8 +40,8 @@ android {
         // so building v2/v3-only keeps the reproducible build verifiable on their side.
         minSdk = 24
         targetSdk = 36
-        versionCode = 164
-        versionName = "0.82.0210"
+        versionCode = 187
+        versionName = "1.0.0312"
 
     }
 

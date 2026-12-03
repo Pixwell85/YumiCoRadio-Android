@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,44 +57,43 @@ fun BackgroundReliabilityDialog(
     val guidance = oemGuidance(oem)
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
     Win98Dialog(
-        title = "Keep the chat connected",
+        title = stringResource(R.string.bg_title),
         onDismiss = onDismiss,
-        buttons = { Win98Button("Close") { onDismiss() } },
+        buttons = { Win98Button(stringResource(R.string.close)) { onDismiss() } },
     ) {
         Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
-            Section("Android battery")
-            Body(batteryExemptionSummary(batteryExemption))
+            Section(stringResource(R.string.bg_android_battery))
+            Body(stringResource(batteryExemptionSummary(batteryExemption)))
             batteryAction(batteryExemption)?.let { action ->
                 Spacer(Modifier.height(8.dp))
-                Win98Button(action.label) { onOpenBattery() }
+                Win98Button(stringResource(action.label)) { onOpenBattery() }
             }
 
             Spacer(Modifier.height(12.dp))
-            Section("Notifications")
-            Body(notificationAccessSummary(notificationAccess))
+            Section(stringResource(R.string.bg_notifications))
+            Body(stringResource(notificationAccessSummary(notificationAccess)))
             if (!notificationAccess.appAllowed) {
                 Spacer(Modifier.height(8.dp))
-                Win98Button("Allow notifications") { onRequestNotifications() }
+                Win98Button(stringResource(R.string.bg_allow_notifications)) { onRequestNotifications() }
             }
             if (notificationAccess.needsAttention) {
                 Spacer(Modifier.height(8.dp))
-                Win98Button("Open notification settings") { onOpenNotificationSettings() }
+                Win98Button(stringResource(R.string.bg_open_notification_settings)) { onOpenNotificationSettings() }
             }
 
             Spacer(Modifier.height(12.dp))
-            Section("Protection status")
-            StatusLine("Foreground service", protectionStatus.serviceRunning)
-            lastProcessExit?.let { Body("Last app stop: $it") }
+            Section(stringResource(R.string.bg_protection_status))
+            StatusLine(stringResource(R.string.bg_foreground_service), protectionStatus.serviceRunning)
+            lastProcessExit?.let { Body(stringResource(R.string.bg_last_stop, it)) }
             Spacer(Modifier.height(4.dp))
-            Body("The chat service stays active in the background without continuous CPU or Wi-Fi " +
-                "locks. If Android pauses network access, chat reconnects automatically.")
+            Body(stringResource(R.string.bg_explainer))
 
             if (guidance != null) {
                 Spacer(Modifier.height(12.dp))
-                Section(guidance.label)
-                Body(guidance.instruction)
+                Section(stringResource(guidance.label))
+                Body(stringResource(guidance.instruction))
                 Spacer(Modifier.height(8.dp))
-                Win98Button("Open ${guidance.label}") { onOpenOem() }
+                Win98Button(stringResource(R.string.bg_open, stringResource(guidance.label))) { onOpenOem() }
             }
         }
     }
@@ -109,7 +110,7 @@ private fun Section(text: String) {
 
 @Composable
 private fun StatusLine(label: String, active: Boolean) {
-    Body("$label: ${if (active) "active" else "not active"}")
+    Body(stringResource(if (active) R.string.bg_status_active else R.string.bg_status_inactive, label))
 }
 
 @Composable

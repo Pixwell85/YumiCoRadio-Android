@@ -3,8 +3,12 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -30,9 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import net.yumicoradio.android.R
 import net.yumicoradio.android.ratings.MyVoteRow
@@ -45,6 +53,9 @@ import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98Dialog
 import net.yumicoradio.android.ui.components.Win98Fieldset
 import net.yumicoradio.android.ui.components.Win98ProgressBar
+import net.yumicoradio.android.ui.components.Win98Tabs
+import net.yumicoradio.android.ui.components.pressable
+import net.yumicoradio.android.ui.components.sunkenDeep
 import net.yumicoradio.android.ui.components.sunken
 import net.yumicoradio.android.ui.components.tappable
 import net.yumicoradio.android.ui.theme.W95FA
@@ -57,21 +68,39 @@ fun ColumnScope.RankingsContent(vm: RatingsViewModel, initialMyVotes: Boolean = 
     var selectedTrack by remember { mutableStateOf<TrackActionTarget?>(null) }
 
     LaunchedEffect(Unit) { if (initialMyVotes) vm.openMyVotes() else vm.openRankings() }
-    LaunchedEffect(state.showingMyVotes, state.tab, state.type, state.anchor, state.myFilter) {
-        while (true) {
-            delay(30_000)
-            if (state.showingMyVotes) vm.refreshMyVotes() else vm.refreshRankings()
+    // Polls only while the screen is in front of the user: the radio service keeps the process alive
+    // in the background, and a request every 30 s there is traffic nobody sees.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, state.showingMyVotes, state.tab, state.type, state.anchor, state.myFilter) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(30_000)
+                if (state.showingMyVotes) vm.refreshMyVotes() else vm.refreshRankings()
+            }
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Win98Button("Likes", Modifier.weight(1f), onClick = { vm.showRankingTab(RankingTab.LIKE) })
-            Win98Button("Dislikes", Modifier.weight(1f), onClick = { vm.showRankingTab(RankingTab.DISLIKE) })
-            Win98Button("My Votes", Modifier.weight(1f), enabled = canOpenMyVotes(account.signedIn), onClick = vm::openMyVotes)
-        }
-        Spacer(Modifier.height(8.dp))
-
+    Win98Tabs(
+        labels = listOf(
+            stringResource(R.string.rankings_tab_likes),
+            stringResource(R.string.rankings_tab_dislikes),
+            stringResource(R.string.rankings_tab_my_votes),
+        ),
+        selected = when {
+            state.showingMyVotes -> 2
+            state.tab == RankingTab.DISLIKE -> 1
+            else -> 0
+        },
+        onSelect = { i ->
+            when (i) {
+                0 -> vm.showRankingTab(RankingTab.LIKE)
+                1 -> vm.showRankingTab(RankingTab.DISLIKE)
+                else -> vm.openMyVotes()
+            }
+        },
+        enabled = { i -> i != 2 || canOpenMyVotes(account.signedIn) },
+        modifier = Modifier.weight(1f),
+    ) {
         if (state.showingMyVotes) {
             MyVotesPane(vm, state, account.signedIn, onTrackSelected = { selectedTrack = it })
         } else {
@@ -84,15 +113,16 @@ fun ColumnScope.RankingsContent(vm: RatingsViewModel, initialMyVotes: Boolean = 
             track = track,
             icon = R.drawable.ic_win_rankings,
             onDismiss = { selectedTrack = null },
+            onChangeVote = vm::changeMyVote,
         )
     }
 
     state.message?.let { message ->
         Win98Dialog(
-            title = "Track Rankings",
+            title = stringResource(R.string.window_rankings),
             icon = R.drawable.ic_win_rankings,
             onDismiss = vm::clearMessage,
-            buttons = { Win98Button("OK", onClick = vm::clearMessage) },
+            buttons = { Win98Button(stringResource(R.string.ok), onClick = vm::clearMessage) },
         ) { RankingText(message) }
     }
 }
@@ -117,11 +147,11 @@ private fun ColumnScope.RankingsPane(
         }
     }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        RankingPeriodType.entries.forEach { type ->
-            Win98Button(type.wire.replaceFirstChar(Char::uppercase), Modifier.weight(1f), onClick = { vm.setPeriod(type) })
-        }
-    }
+    PeriodStrip(
+        labels = listOf(R.string.rankings_day, R.string.rankings_week, R.string.rankings_month).map { stringResource(it) },
+        selected = state.type.ordinal,
+        onSelect = { vm.setPeriod(RankingPeriodType.entries[it]) },
+    )
     Spacer(Modifier.height(6.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Win98Button("<", onClick = vm::previousPeriod)
@@ -136,7 +166,10 @@ private fun ColumnScope.RankingsPane(
     Spacer(Modifier.height(6.dp))
     if (state.page?.period?.current == true) {
         Text(
-            rankingResetLabel(state.type, countdownNowMs),
+            rankingResetCountdown(state.type, countdownNowMs).let { c ->
+                val left = if (c.days > 0) stringResource(R.string.rankings_days_time, c.days.toInt(), c.clock) else c.clock
+                stringResource(rankingResetPrefix(state.type), left)
+            },
             modifier = Modifier.fillMaxWidth().background(Win98.Sunken).sunken().padding(4.dp),
             fontFamily = W95FA,
             fontSize = 11.sp,
@@ -150,7 +183,7 @@ private fun ColumnScope.RankingsPane(
     }
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(end = 2.dp)) {
         val rows = state.page?.rows.orEmpty()
-        if (!state.loading && rows.isEmpty()) Win98Fieldset("Results") { RankingText("No votes for this period yet.") }
+        if (!state.loading && rows.isEmpty()) Win98Fieldset(stringResource(R.string.rankings_results)) { RankingText(stringResource(R.string.rankings_no_votes_period)) }
         rows.forEach { row -> RankingEntry(row, state.tab, onTrackSelected) }
     }
     Spacer(Modifier.height(6.dp))
@@ -169,23 +202,22 @@ private fun ColumnScope.MyVotesPane(
     signedIn: Boolean,
     onTrackSelected: (TrackActionTarget) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        MyVotesFilter.entries.forEach { filter ->
-            Win98Button(filter.wire.replaceFirstChar(Char::uppercase), Modifier.weight(1f),
-                onClick = { vm.setMyFilter(filter) })
-        }
-    }
+    PeriodStrip(
+        labels = listOf(R.string.rankings_filter_all, R.string.rankings_filter_liked, R.string.rankings_filter_disliked)
+            .map { stringResource(it) },
+        selected = state.myFilter.ordinal,
+        onSelect = { vm.setMyFilter(MyVotesFilter.entries[it]) },
+    )
     Spacer(Modifier.height(6.dp))
     RankingText(
-        if (signedIn) "These votes are synchronized with your Yumi Co. Radio account."
-        else "These votes are linked to this app. Sign in to synchronize them across devices.",
+        stringResource(if (signedIn) R.string.rankings_synced else R.string.rankings_local),
         dim = true,
     )
     Spacer(Modifier.height(6.dp))
     if (state.loading && state.myVotes == null) Win98ProgressBar(0.65f)
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(end = 2.dp)) {
         val rows = state.myVotes?.rows.orEmpty()
-        if (!state.loading && rows.isEmpty()) Win98Fieldset("My Votes") { RankingText("No saved votes.") }
+        if (!state.loading && rows.isEmpty()) Win98Fieldset(stringResource(R.string.rankings_tab_my_votes)) { RankingText(stringResource(R.string.rankings_no_saved_votes)) }
         rows.forEach { row -> MyVoteEntry(row, onTrackSelected) }
     }
     Spacer(Modifier.height(6.dp))
@@ -235,7 +267,7 @@ private fun MyVoteEntry(row: MyVoteRow, onTrackSelected: (TrackActionTarget) -> 
         }
         Icon(
             painter = painterResource(rankingVoteIcon(row.latestChoice)),
-            contentDescription = if (row.latestChoice == VoteChoice.LIKE) "Like" else "Dislike",
+            contentDescription = stringResource(if (row.latestChoice == VoteChoice.LIKE) R.string.player_like else R.string.player_dislike),
             tint = VoteHeartRed,
             modifier = Modifier.size(18.dp),
         )
@@ -247,7 +279,9 @@ private fun RankingVoteCount(tab: RankingTab, count: Int, visitorVote: Boolean) 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             painter = painterResource(rankingVoteIcon(tab)),
-            contentDescription = if (tab == RankingTab.LIKE) "$count likes" else "$count dislikes",
+            contentDescription = pluralStringResource(
+                if (tab == RankingTab.LIKE) R.plurals.rankings_likes_count else R.plurals.rankings_dislikes_count, count, count,
+            ),
             tint = VoteHeartRed,
             modifier = Modifier.size(18.dp),
         )
@@ -261,10 +295,10 @@ private fun RankingVoteCount(tab: RankingTab, count: Int, visitorVote: Boolean) 
 }
 
 @Composable
-private fun Pagination(page: Int, pages: Int, previous: () -> Unit, next: () -> Unit) {
+internal fun Pagination(page: Int, pages: Int, previous: () -> Unit, next: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Win98Button("<", enabled = page > 1, onClick = previous)
-        Text("Page $page / ${maxOf(1, pages)}", Modifier.weight(1f), fontFamily = W95FA,
+        Text(stringResource(R.string.rankings_page, page, maxOf(1, pages)), Modifier.weight(1f), fontFamily = W95FA,
             fontSize = 11.sp, color = Win98.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Win98Button(">", enabled = page < pages, onClick = next)
     }
@@ -277,3 +311,27 @@ private fun RankingText(text: String, dim: Boolean = false) {
 }
 
 private val VoteHeartRed = Color(0xFFCC2020)
+
+/**
+ * The second level of choice inside a tab: Day / Week / Month, or All / Liked / Disliked.
+ *
+ * A segmented row of buttons where the chosen one stays pressed in, the Win9x toolbar-toggle idiom.
+ * A second tab strip nested in the first would read as a stack of cards inside a card.
+ */
+@Composable
+private fun PeriodStrip(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier.weight(1f).heightIn(min = 34.dp)
+                    .background(if (on) Win98.FaceLit else Win98.Face)
+                    .then(if (on) Modifier.sunkenDeep().tappable { } else Modifier.pressable { onSelect(i) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
+    }
+}

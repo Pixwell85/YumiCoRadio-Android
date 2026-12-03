@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ratings
 
+import net.yumicoradio.android.util.AppText
+import net.yumicoradio.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -39,6 +41,16 @@ class RatingsApi(
         put("timezone", timezone)
         put("choice", choice.wire)
     }, bearer, voterToken))
+
+    suspend fun putExistingVote(
+        trackId: String,
+        choice: VoteChoice,
+        bearer: String?,
+        voterToken: String,
+    ): ExistingVote = parseExistingVote(request("/v1/my-vote", "PUT", buildJsonObject {
+        put("trackId", trackId)
+        put("choice", choice.wire)
+    }, bearer, voterToken), trackId)
 
     suspend fun rankings(
         tab: RankingTab,
@@ -87,7 +99,7 @@ class RatingsApi(
             else -> error("Unsupported method")
         }
         val response = try { http.newCall(builder.build()).execute() }
-        catch (_: IOException) { throw RatingsApiException(0, "network_error", "Could not reach ratings service") }
+        catch (_: IOException) { throw RatingsApiException(0, "network_error", AppText.get(R.string.raterr_network, "Could not reach ratings service")) }
         response.use {
             val declared = it.body?.contentLength() ?: 0
             if (declared > MAX_BYTES) invalid()
@@ -104,17 +116,19 @@ class RatingsApi(
     }
 
     private fun safeMessage(code: String): String = mapOf(
-        "rate_limited" to "Too many requests. Please try again later",
-        "now_playing_unavailable" to "Current track is not available for voting",
-        "track_transition" to "Track changed. Please vote again",
-        "account_session_invalid" to "Account session expired",
-        "identity_unavailable" to "Account service unavailable",
-        "anonymous_voter_merged" to "Local votes were already synchronized",
-        "merge_unavailable" to "Vote synchronization unavailable",
-        "service_unavailable" to "Ratings service unavailable",
-    )[code] ?: "Ratings request failed"
+        "rate_limited" to (R.string.raterr_rate_limited to "Too many requests. Please try again later"),
+        "now_playing_unavailable" to (R.string.raterr_now_playing_unavailable to "Current track is not available for voting"),
+        "track_transition" to (R.string.raterr_track_transition to "Track changed. Please vote again"),
+        "vote_not_active" to (R.string.raterr_vote_not_active to "This vote can no longer be changed"),
+        "account_session_invalid" to (R.string.raterr_account_session_invalid to "Account session expired"),
+        "identity_unavailable" to (R.string.raterr_identity_unavailable to "Account service unavailable"),
+        "anonymous_voter_merged" to (R.string.raterr_anonymous_voter_merged to "Local votes were already synchronized"),
+        "merge_unavailable" to (R.string.raterr_merge_unavailable to "Vote synchronization unavailable"),
+        "service_unavailable" to (R.string.raterr_service_unavailable to "Ratings service unavailable"),
+    )[code]?.let { (id, english) -> AppText.get(id, english) }
+        ?: AppText.get(R.string.raterr_default, "Ratings request failed")
 
-    private fun invalid(): Nothing = throw RatingsApiException(502, "invalid_response", "Ratings service returned invalid data")
+    private fun invalid(): Nothing = throw RatingsApiException(502, "invalid_response", AppText.get(R.string.raterr_invalid, "Ratings service returned invalid data"))
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
 
     companion object {

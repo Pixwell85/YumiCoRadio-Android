@@ -8,6 +8,7 @@ import io.socket.client.AckWithTimeout
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -43,8 +44,11 @@ class ChatRepository(
     private val requestAccountTicket: suspend () -> Result<net.yumicoradio.android.account.ChatTicket> = {
         Result.failure(IllegalStateException("No account session"))
     },
+    private val texts: ChatTexts = ChatTexts(),
 ) {
     private val _connection = MutableStateFlow(ConnectionState.DISCONNECTED)
+    /** The last connection-error notice, so a successful join clears that one and nothing else. */
+    private var connectionNotice: String? = null
     val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
 
     private val _state = MutableStateFlow(ChatState())
@@ -193,6 +197,8 @@ class ChatRepository(
     /** Rotating nickname ownership proof; process memory only, never DataStore. */
     private val reconnectProof = ReconnectProof()
     private val joinGeneration = AtomicLong()
+    /** The MOTD text last written into the buffers, so a reconnect does not repeat it. */
+    private var lastPrintedMotd: Map<ChatChannel, List<String>>? = null
 
     fun connect(nickname: String) {
         chatOffline = false
@@ -245,8 +251,9 @@ class ChatRepository(
                 // Keep the session state: Socket.IO will retry automatically, and changing it to
                 // Idle would stop the foreground service that keeps those retries alive.
                 if (!chatOffline) {
-                    _notice.value = "$CONNECTION_ERROR_PREFIX$SERVER_HINT" +
+                    connectionNotice = texts.unreachable(DEFAULT_URL) +
                         if (detail.isNotEmpty()) "\n\n$detail" else ""
+                    _notice.value = connectionNotice
                 }
             }
         }
@@ -254,7 +261,8 @@ class ChatRepository(
             on {
                 chatOffline = false
                 _chatEnabled.value = true
-                if (_notice.value?.startsWith(CONNECTION_ERROR_PREFIX) == true) {
+                // Only the connection error clears itself on join; any other notice stays up.
+                if (_notice.value != null && _notice.value == connectionNotice) {
                     _notice.value = null
                 }
                 _nick.value = NickState.Joined(currentNick ?: nickname)
@@ -270,7 +278,7 @@ class ChatRepository(
         }
         s.on("presence") { args ->
             val json = args.firstOrNull() as? JSONObject ?: return@on
-            val msg = ChatProtocol.parsePresence(json)?.withArrivalOrder() ?: return@on
+            val msg = ChatProtocol.parsePresence(json, texts)?.withArrivalOrder() ?: return@on
             on { _state.update { it.receivedPresence(msg) } }
         }
         s.on("user-list") { args ->
@@ -299,9 +307,14 @@ class ChatRepository(
             on {
                 _motd.value = motd
                 // Printed into each channel's buffer the way the site prints it on join — a MOTD
-                // nobody can see is the same as no MOTD.
-                motd.values.flatten().forEach { line ->
-                    _state.update { it.received(line) }
+                // nobody can see is the same as no MOTD. A reconnect re-sends the same text, and the
+                // buffers survive reconnects, so an unchanged MOTD is not printed a second time.
+                val motdTexts = motd.mapValues { (_, lines) -> lines.map { it.text } }
+                if (motdTexts != lastPrintedMotd) {
+                    lastPrintedMotd = motdTexts
+                    motd.values.flatten().forEach { line ->
+                        _state.update { it.received(line) }
+                    }
                 }
             }
         }
@@ -356,7 +369,7 @@ class ChatRepository(
                 _chatEnabled.value = false
                 _connection.value = ConnectionState.DISCONNECTED
                 _nick.value = NickState.Idle
-                _notice.value = "Live Chat is temporarily offline. Please try again later."
+                _notice.value = texts.offline()
             }
         }
         s.on("message-deleted") { args ->
@@ -406,9 +419,9 @@ class ChatRepository(
                 (_nick.value as? NickState.SettingPassword)?.let { current ->
                     _nick.value = current.copy(
                         error = if (reason == "length") {
-                            "At least ${ReservePassword.MIN_LENGTH} characters."
+                            texts.passwordTooShort(ReservePassword.MIN_LENGTH)
                         } else {
-                            "The server refused that password."
+                            texts.passwordRefused()
                         },
                     )
                 }
@@ -428,8 +441,8 @@ class ChatRepository(
         s.on("moderation") { args ->
             val json = args.firstOrNull() as? JSONObject ?: return@on
             val action = json.optString("action")
-            val reason = json.optString("reason").ifEmpty { "no reason given" }
-            on { _notice.value = "You were ${action}ed: $reason" }
+            val reason = json.optString("reason").ifEmpty { null }
+            on { _notice.value = texts.sanctioned(action, reason) }
         }
     }
 
@@ -465,7 +478,7 @@ class ChatRepository(
                     )
                 },
                 onFailure = { error ->
-                    _notice.value = error.message ?: "Could not authenticate the account with Live Chat."
+                    _notice.value = error.message ?: texts.accountAuthFailed()
                 },
             )
         }
@@ -682,7 +695,7 @@ class ChatRepository(
         _nick.value = NickState.Idle
         // Said in the chat itself, not just in the toolbar: leaving should leave a mark where you
         // are looking. Buffers survive on purpose — reconnecting should not wipe what was said.
-        systemLine("Disconnected from the server.")
+        systemLine(texts.disconnected())
     }
 
     /** A locally generated notice, shown in every channel like the server's own broadcasts. */
@@ -706,8 +719,17 @@ class ChatRepository(
     private fun ChatMessage.withArrivalOrder(): ChatMessage =
         copy(localOrder = arrivalOrder.incrementAndGet())
 
+    /**
+     * Socket.IO events must be applied in the order they arrived. Launching one coroutine per event
+     * on a multi-threaded scope let a DISCONNECT overtake the CONNECT that followed it, leaving the
+     * state at DISCONNECTED on a live socket. One consumer draining a FIFO queue keeps the order.
+     */
+    private val events = Channel<() -> Unit>(Channel.UNLIMITED).also { queue ->
+        scope.launch { for (event in queue) event() }
+    }
+
     private inline fun on(crossinline block: () -> Unit) {
-        scope.launch { block() }
+        events.trySend { block() }
     }
 
     companion object {
@@ -721,8 +743,6 @@ class ChatRepository(
          */
         const val DEFAULT_URL = "https://s1.yumicoradio.net"
 
-        private const val CONNECTION_ERROR_PREFIX = "Could not reach the chat server"
-        private const val SERVER_HINT = " ($DEFAULT_URL). Check your connection and try again."
         private const val PM_ACK_TIMEOUT_MS = 5_000L
     }
 }

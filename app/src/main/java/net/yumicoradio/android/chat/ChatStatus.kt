@@ -3,6 +3,9 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
+import androidx.annotation.StringRes
+
 /**
  * The three presence states the chat server accepts (`set-status`, validated server-side against
  * exactly this list).
@@ -10,10 +13,10 @@ package net.yumicoradio.android.chat
  * The colours are the website's status LEDs (`css/chat.css`), so a person shows the same colour in
  * the app and in a browser.
  */
-enum class ChatStatus(val wire: String, val label: String, val led: Long) {
-    ONLINE("online", "Online", 0xFF00CC00),
-    AWAY("away", "Away", 0xFFFF9900),
-    BUSY("busy", "Busy", 0xFFCC0000);
+enum class ChatStatus(val wire: String, @param:StringRes val label: Int, val led: Long) {
+    ONLINE("online", R.string.status_online, 0xFF00CC00),
+    AWAY("away", R.string.status_away, 0xFFFF9900),
+    BUSY("busy", R.string.status_busy, 0xFFCC0000);
 
     companion object {
         fun fromWire(value: String?): ChatStatus =

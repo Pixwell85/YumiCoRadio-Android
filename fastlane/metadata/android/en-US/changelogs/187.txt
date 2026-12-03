@@ -1,0 +1,6 @@
+- First stable 1.0 release of the official app.
+- Completely redesigned look inspired by the Star OS 99 website.
+- Like and dislike from the player, the notification and Android Auto.
+- Track Rankings, My Votes and an optional account.
+- Recently played with covers, search and paging by day.
+- Mini player, desktop backgrounds, and five languages.

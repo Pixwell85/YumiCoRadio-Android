@@ -28,4 +28,33 @@ class RatingsJsonTest {
         }""")
         assertTrue(runCatching { parseCurrentVote(value) }.exceptionOrNull() is RatingsApiException)
     }
+
+    @Test fun `parses a changed My Votes ballot`() {
+        val value = Json.parseToJsonElement("""{
+          "track":{"trackId":"track-1","artist":"Artist","title":"Title","artworkUrl":null},
+          "choice":"none","changed":true,
+          "ballot":{"weekKey":"2026-11-23","startMs":10,"endMs":20},"nextResetMs":20
+        }""")
+        val vote = parseExistingVote(value, "track-1")
+        assertEquals(VoteChoice.NONE, vote.choice)
+        assertEquals(20, vote.ballot.endMs)
+    }
+
+    @Test fun `rejects a My Votes answer for another track or a broken reset`() {
+        fun body(trackId: String, reset: Int) = Json.parseToJsonElement("""{
+          "track":{"trackId":"$trackId","artist":"Artist","title":"Title","artworkUrl":null},
+          "choice":"like","changed":false,
+          "ballot":{"weekKey":"2026-11-23","startMs":10,"endMs":20},"nextResetMs":$reset
+        }""")
+        assertTrue(runCatching { parseExistingVote(body("track-2", 20), "track-1") }.exceptionOrNull() is RatingsApiException)
+        assertTrue(runCatching { parseExistingVote(body("track-1", 21), "track-1") }.exceptionOrNull() is RatingsApiException)
+    }
+
+    @Test fun `keeps covers from the station, iTunes and Discogs only`() {
+        assertEquals("https://yumicoradio.net/api/station/1/art/ab", trustedArtwork("https://yumicoradio.net/api/station/1/art/ab"))
+        assertEquals("https://is1-ssl.mzstatic.com/a.jpg", trustedArtwork("https://is1-ssl.mzstatic.com/a.jpg"))
+        assertEquals("https://i.discogs.com/a.jpg", trustedArtwork("https://i.discogs.com/a.jpg"))
+        assertEquals(null, trustedArtwork("https://evil.example/a.jpg"))
+        assertEquals(null, trustedArtwork("https://yumicoradio.net.evil.example/a.jpg"))
+    }
 }

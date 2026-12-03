@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -37,15 +38,14 @@ class BatteryReliabilityTest {
 
     @Test fun `guidance label and instruction are non-blank`() {
         val g = oemGuidance(Oem.XIAOMI)!!
-        assert(g.label.isNotBlank())
-        assert(g.instruction.isNotBlank())
+        assert(g.label != 0)
+        assert(g.instruction != 0)
     }
 
     @Test fun `Xiaomi guidance names both manual HyperOS settings`() {
         val guidance = oemGuidance(Oem.XIAOMI)!!
-        assertEquals("Xiaomi / HyperOS settings", guidance.label)
-        assert(guidance.instruction.contains("Background autostart"))
-        assert(guidance.instruction.contains("No restrictions"))
+        assertEquals(R.string.oem_xiaomi_label, guidance.label)
+        assertEquals(R.string.oem_xiaomi_text, guidance.instruction)
     }
 
     @Test fun `every non-OTHER Oem has guidance`() {
@@ -63,7 +63,7 @@ class BatteryReliabilityTest {
 
     @Test fun `protection summary never calls unknown battery state allowed`() {
         assertEquals(
-            "Android battery exemption could not be verified.",
+            R.string.battery_unknown,
             batteryExemptionSummary(BatteryExemption.UNKNOWN),
         )
     }
@@ -85,7 +85,7 @@ class BatteryReliabilityTest {
 
     @Test fun `an allowed app reports the verified state without an allow action`() {
         assertEquals(
-            "Android battery optimization is disabled for Yumi Co. Radio.",
+            R.string.battery_allowed,
             batteryExemptionSummary(BatteryExemption.ALLOWED),
         )
         assertNull(batteryAction(BatteryExemption.ALLOWED))
@@ -93,14 +93,14 @@ class BatteryReliabilityTest {
 
     @Test fun `a restricted app offers the direct background activity action`() {
         assertEquals(
-            BatteryAction("Allow background activity"),
+            BatteryAction(R.string.battery_action_allow),
             batteryAction(BatteryExemption.RESTRICTED),
         )
     }
 
     @Test fun `an unknown state offers settings without claiming the app is restricted`() {
         assertEquals(
-            BatteryAction("Open battery settings"),
+            BatteryAction(R.string.battery_action_settings),
             batteryAction(BatteryExemption.UNKNOWN),
         )
     }

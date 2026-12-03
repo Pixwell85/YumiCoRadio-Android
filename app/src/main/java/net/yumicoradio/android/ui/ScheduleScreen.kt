@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
@@ -81,7 +83,7 @@ fun ColumnScope.ScheduleContent(schedule: ScheduleViewModel) {
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "This Hour's Schedule",
+                stringResource(R.string.sched_this_hour),
                 fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 color = Win98.Ink,
             )
@@ -102,7 +104,7 @@ fun ColumnScope.ScheduleContent(schedule: ScheduleViewModel) {
         Legend()
         Spacer(Modifier.height(4.dp))
         Text(
-            "Repeats every hour",
+            stringResource(R.string.sched_repeats),
             fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim,
         )
         Spacer(Modifier.height(10.dp))
@@ -132,7 +134,7 @@ private fun LiveBadge() {
         Modifier.background(if (on) Color(0xFFCC0000) else Color(0xFF6E0000))
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text("LIVE", fontFamily = W95FA, fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.player_live), fontFamily = W95FA, fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -180,7 +182,9 @@ private fun TickLabels(hourStart: Long) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf(0, 15, 30, 45, 60).forEach { minute ->
             Text(
-                if (minute == 60) clock(hourStart + 3600) else ":${minute.toString().padStart(2, '0')}",
+                // Local minutes of the real instant: the station's hour starts on UTC, so in a half-hour
+                // zone (India, Newfoundland) the tick under the :00 mark reads :30 on the clock.
+                if (minute == 60) clock(hourStart + 3600) else clock(hourStart + minute * 60L).takeLast(3),
                 fontFamily = W95FA, fontSize = 9.sp, color = Win98.InkDim,
             )
         }
@@ -218,17 +222,17 @@ private fun Legend() {
 private fun NowNext(current: ScheduleBlock?, next: ScheduleBuilder.Slot) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         NowNextCard(
-            label = "Now Playing",
+            label = stringResource(R.string.sched_now),
             program = current?.program,
-            time = current?.let { "${clock(it.start)} – ${clock(it.end)}" },
+            time = current?.let { stringResource(R.string.sched_range, clock(it.start), clock(it.end)) },
             modifier = Modifier.weight(1f),
         )
         NowNextCard(
-            label = "Coming Up",
+            label = stringResource(R.string.sched_next),
             program = next.program,
-            time = next.end?.let { "${clock(next.start)} – ${clock(it)}" }
+            time = next.end?.let { stringResource(R.string.sched_range, clock(next.start), clock(it)) }
                 // The grid says what starts, never how long it runs; claiming an end would invent one.
-                ?: "from ${clock(next.start)}",
+                ?: stringResource(R.string.sched_from, clock(next.start)),
             modifier = Modifier.weight(1f),
         )
     }
@@ -271,7 +275,7 @@ private fun NowNextCard(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                program?.label ?: "—",
+                program?.label ?: "-",
                 fontFamily = W95FA, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 color = if (style != null) style.ink else Win98.Ink, maxLines = 1,
             )
@@ -293,26 +297,25 @@ private fun NowNextCard(
 private fun ProgramCards() {
     ProgramCard(
         style = CardStyle.CITYPOP,
-        slot = "On the hour",
-        title = "🎵 City Pop Track + Retro Ad",
-        body = "Japanese City Pop from the 80s to today, including classics, remixes, covers and " +
-            "modern interpretations.",
-        extra = "Paired with: authentic Japanese retro TV commercial",
+        slot = stringResource(R.string.sched_on_hour),
+        title = stringResource(R.string.sched_citypop_title),
+        body = stringResource(R.string.sched_citypop_body),
+        extra = stringResource(R.string.sched_citypop_extra),
     )
     Spacer(Modifier.height(8.dp))
     ProgramCard(
         style = CardStyle.FUTUREFUNK,
-        slot = "Main rotation",
-        title = "🎧 Future Funk & Friends",
-        body = "The heart of the station — playing between each featured slot.",
-        tags = listOf("Future Funk", "Anime Groove", "Nu Disco", "Synthwave", "& more…"),
+        slot = stringResource(R.string.sched_main),
+        title = stringResource(R.string.sched_ff_title),
+        body = stringResource(R.string.sched_ff_body),
+        tags = listOf("Future Funk", "Anime Groove", "Nu Disco", "Synthwave", stringResource(R.string.sched_more)),
     )
     Spacer(Modifier.height(8.dp))
     ProgramCard(
         style = CardStyle.VAPORWAVE,
-        slot = "Half past the hour",
-        title = "🌸 Vaporwave Moment",
-        body = "A peaceful interlude in nostalgic sounds.",
+        slot = stringResource(R.string.sched_half),
+        title = stringResource(R.string.sched_vw_title),
+        body = stringResource(R.string.sched_vw_body),
     )
 }
 

@@ -23,18 +23,43 @@ private fun JsonObject.bool(name: String): Boolean = this[name]?.jsonPrimitive?.
 private fun track(o: JsonObject): RatingTrack {
     val artwork = o["artworkUrl"]?.let { if (it.toString() == "null") null else it.jsonPrimitive.content }
     if (artwork != null && (!artwork.startsWith("https://") || artwork.length > 2_048)) invalid()
-    return RatingTrack(o.string("trackId"), o.string("artist"), o.string("title"), artwork?.ifBlank { null })
+    return RatingTrack(o.string("trackId"), o.string("artist"), o.string("title"), artwork?.ifBlank { null }?.let(::trustedArtwork))
+}
+
+private val ARTWORK_HOSTS = listOf("yumicoradio.net", "mzstatic.com", "discogs.com")
+
+/**
+ * The cover chain the site draws from is the station, iTunes and Discogs. A rankings row naming any
+ * other host would make this phone fetch from it, so such a cover is dropped rather than loaded.
+ */
+internal fun trustedArtwork(url: String): String? {
+    val host = runCatching { java.net.URI(url).host }.getOrNull()?.lowercase() ?: return null
+    return url.takeIf { ARTWORK_HOSTS.any { host == it || host.endsWith(".$it") } }
+}
+
+private fun ballot(o: JsonObject): Ballot {
+    val ballot = o["ballot"]?.jsonObject ?: invalid()
+    val parsed = Ballot(ballot.string("weekKey", 10), ballot.long("startMs"), ballot.long("endMs"))
+    if (parsed.startMs >= parsed.endMs || o.long("nextResetMs") != parsed.endMs) invalid()
+    return parsed
+}
+
+internal fun parseExistingVote(value: JsonElement, expectedTrackId: String): ExistingVote {
+    val o = value.jsonObject
+    val choice = VoteChoice.from(o.string("choice", 8)) ?: invalid()
+    o.bool("changed")
+    val parsedTrack = track(o["track"]?.jsonObject ?: invalid())
+    if (parsedTrack.trackId != expectedTrackId) invalid()
+    return ExistingVote(parsedTrack, choice, ballot(o))
 }
 
 internal fun parseCurrentVote(value: JsonElement): CurrentVote {
     val o = value.jsonObject
     val choice = VoteChoice.from(o.string("choice", 8)) ?: invalid()
-    val ballot = o["ballot"]?.jsonObject ?: invalid()
-    val parsedBallot = Ballot(ballot.string("weekKey", 10), ballot.long("startMs"), ballot.long("endMs"))
-    if (parsedBallot.startMs >= parsedBallot.endMs) invalid()
+    val parsedBallot = ballot(o)
     return CurrentVote(
         track(o["track"]?.jsonObject ?: invalid()), o.string("occurrenceId"), choice, parsedBallot,
-        o.long("nextResetMs").also { if (it != parsedBallot.endMs) invalid() }, o.bool("changed"),
+        o.long("nextResetMs"), o.bool("changed"),
     )
 }
 

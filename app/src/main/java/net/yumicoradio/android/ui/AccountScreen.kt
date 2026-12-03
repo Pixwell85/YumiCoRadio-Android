@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,7 +90,7 @@ fun ColumnScope.AccountContent(vm: AccountViewModel, onOpenMyVotes: () -> Unit =
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(end = 2.dp),
     ) {
         when {
-            state.restoring -> WorkingPanel("Restoring account session...")
+            state.restoring -> WorkingPanel(stringResource(R.string.acc_restoring))
             state.signedIn -> SignedInAccount(
                 profile = state.profile,
                 voteCount = voteCount,
@@ -164,38 +166,38 @@ fun ColumnScope.AccountContent(vm: AccountViewModel, onOpenMyVotes: () -> Unit =
     }
     result?.let { message ->
         Win98Dialog(
-            title = "Account",
+            title = stringResource(R.string.menu_account),
             icon = R.drawable.ic_win_account,
             onDismiss = vm::clearResult,
-            buttons = { Win98Button("OK", onClick = vm::clearResult) },
+            buttons = { Win98Button(stringResource(R.string.ok), onClick = vm::clearResult) },
         ) { AccountText(message) }
     }
 }
 
 @Composable
 private fun SignedOutAccount(onAction: (AccountAction) -> Unit) {
-    Win98Fieldset("Yumi Co. Radio Account") {
-        AccountText("Sign in to use your reserved nickname everywhere and synchronize My Votes.")
+    Win98Fieldset(stringResource(R.string.acc_box)) {
+        AccountText(stringResource(R.string.acc_intro))
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Win98Button("Log in", modifier = Modifier.weight(1f)) { onAction(AccountAction.LOGIN) }
-            Win98Button("Create account", modifier = Modifier.weight(1f)) { onAction(AccountAction.REGISTER) }
+            Win98Button(stringResource(R.string.acc_log_in), modifier = Modifier.weight(1f)) { onAction(AccountAction.LOGIN) }
+            Win98Button(stringResource(R.string.acc_create), modifier = Modifier.weight(1f)) { onAction(AccountAction.REGISTER) }
         }
     }
     Spacer(Modifier.height(10.dp))
-    Win98Fieldset("Existing Live Chat nickname") {
-        AccountText("Already have a reserved nickname? Claim it without changing its name.")
+    Win98Fieldset(stringResource(R.string.acc_existing_nick)) {
+        AccountText(stringResource(R.string.acc_claim_intro))
         Spacer(Modifier.height(8.dp))
-        Win98Button("Claim reserved nickname", modifier = Modifier.fillMaxWidth()) { onAction(AccountAction.CLAIM) }
+        Win98Button(stringResource(R.string.acc_claim), modifier = Modifier.fillMaxWidth()) { onAction(AccountAction.CLAIM) }
     }
     Spacer(Modifier.height(10.dp))
-    Win98Fieldset("Account recovery") {
+    Win98Fieldset(stringResource(R.string.acc_recovery)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Win98Button("Forgot password", modifier = Modifier.weight(1f)) { onAction(AccountAction.FORGOT) }
-            Win98Button("Recovery code", modifier = Modifier.weight(1f)) { onAction(AccountAction.RECOVERY_CODE) }
+            Win98Button(stringResource(R.string.acc_forgot), modifier = Modifier.weight(1f)) { onAction(AccountAction.FORGOT) }
+            Win98Button(stringResource(R.string.acc_recovery_code), modifier = Modifier.weight(1f)) { onAction(AccountAction.RECOVERY_CODE) }
         }
         Spacer(Modifier.height(8.dp))
-        Win98Button("Use reset link token", modifier = Modifier.fillMaxWidth()) { onAction(AccountAction.RESET_TOKEN) }
+        Win98Button(stringResource(R.string.acc_use_token), modifier = Modifier.fillMaxWidth()) { onAction(AccountAction.RESET_TOKEN) }
     }
 }
 
@@ -217,66 +219,66 @@ private fun SignedInAccount(
     onLoadAdmin: (Int, Boolean) -> Unit,
     onAdminAction: (AdminAction) -> Unit,
 ) {
-    Win98Fieldset("Profile") {
-        if (offline) AccountText("Offline - saved session will be checked again later.", error = true)
-        ProfileLine("Nickname", profile?.username ?: "...")
-        ProfileLine("E-mail", profile?.email ?: "...")
-        ProfileLine("Member since", profile?.createdAtMs?.let(::date) ?: "...")
-        ProfileLine("Role", when {
-            profile?.role == "admin" -> "Administrator"
-            profile?.moderator == true -> "Moderator"
-            else -> "Member"
+    Win98Fieldset(stringResource(R.string.acc_profile)) {
+        if (offline) AccountText(stringResource(R.string.acc_offline), error = true)
+        ProfileLine(stringResource(R.string.acc_nickname), profile?.username ?: "...")
+        ProfileLine(stringResource(R.string.acc_email), profile?.email ?: "...")
+        ProfileLine(stringResource(R.string.acc_member_since), profile?.createdAtMs?.let(::date) ?: "...")
+        ProfileLine(stringResource(R.string.acc_role), when {
+            profile?.role == "admin" -> stringResource(R.string.acc_role_admin)
+            profile?.moderator == true -> stringResource(R.string.acc_role_mod)
+            else -> stringResource(R.string.acc_role_member)
         })
-        ProfileLine("Recovery codes", profile?.recoveryCodesRemaining?.toString() ?: "...")
-        ProfileLine("Votes saved", voteCount?.toString() ?: "...")
+        ProfileLine(stringResource(R.string.acc_recovery_codes), profile?.recoveryCodesRemaining?.toString() ?: "...")
+        ProfileLine(stringResource(R.string.acc_votes_saved), voteCount?.toString() ?: "...")
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Win98Button("Refresh", modifier = Modifier.weight(1f), onClick = onRefresh)
-            Win98Button("Open My Votes", modifier = Modifier.weight(1f), onClick = onOpenMyVotes)
+            Win98Button(stringResource(R.string.acc_refresh), modifier = Modifier.weight(1f), onClick = onRefresh)
+            Win98Button(stringResource(R.string.acc_open_my_votes), modifier = Modifier.weight(1f), onClick = onOpenMyVotes)
         }
     }
     Spacer(Modifier.height(10.dp))
-    Win98Fieldset("Security") {
+    Win98Fieldset(stringResource(R.string.acc_security)) {
         AccountButtonGrid(
-            "Change password" to { onAction(AccountAction.CHANGE_PASSWORD) },
-            "Change e-mail" to { onAction(AccountAction.CHANGE_EMAIL) },
-            "Confirm e-mail" to { onAction(AccountAction.CONFIRM_EMAIL) },
-            "Recovery codes" to { onAction(AccountAction.RECOVERY_CODES) },
+            stringResource(R.string.acc_change_password) to { onAction(AccountAction.CHANGE_PASSWORD) },
+            stringResource(R.string.acc_change_email) to { onAction(AccountAction.CHANGE_EMAIL) },
+            stringResource(R.string.acc_confirm_email) to { onAction(AccountAction.CONFIRM_EMAIL) },
+            stringResource(R.string.acc_recovery_codes) to { onAction(AccountAction.RECOVERY_CODES) },
         )
     }
     Spacer(Modifier.height(10.dp))
-    Win98Fieldset("Active devices") {
+    Win98Fieldset(stringResource(R.string.acc_devices)) {
         if (devices.isEmpty()) {
-            AccountText("Load the current account sessions to manage connected devices.")
+            AccountText(stringResource(R.string.acc_devices_intro))
             Spacer(Modifier.height(8.dp))
-            Win98Button("Load devices", modifier = Modifier.fillMaxWidth(), onClick = onDevices)
+            Win98Button(stringResource(R.string.acc_load_devices), modifier = Modifier.fillMaxWidth(), onClick = onDevices)
         } else {
             devices.forEach { device ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(Modifier.weight(1f)) {
-                        AccountText(device.deviceLabel + if (device.current) " (this device)" else "")
-                        AccountText("Last used ${date(device.lastUsedAtMs)}", dim = true)
+                        AccountText(if (device.current) stringResource(R.string.acc_this_device, device.deviceLabel) else device.deviceLabel)
+                        AccountText(stringResource(R.string.acc_last_used, date(device.lastUsedAtMs)), dim = true)
                     }
-                    if (!device.current) Win98Button("Sign out") { onRevoke(device.sessionId) }
+                    if (!device.current) Win98Button(stringResource(R.string.acc_sign_out)) { onRevoke(device.sessionId) }
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Win98Button("Sign out other devices", modifier = Modifier.fillMaxWidth(), onClick = onRevokeOthers)
+            Win98Button(stringResource(R.string.acc_sign_out_others), modifier = Modifier.fillMaxWidth(), onClick = onRevokeOthers)
         }
     }
     Spacer(Modifier.height(10.dp))
-    Win98Fieldset("Session") {
-        Win98Button("Log out", modifier = Modifier.fillMaxWidth(), onClick = onLogout)
+    Win98Fieldset(stringResource(R.string.acc_session)) {
+        Win98Button(stringResource(R.string.acc_log_out), modifier = Modifier.fillMaxWidth(), onClick = onLogout)
     }
     if (canManageAccounts(profile?.role)) {
         Spacer(Modifier.height(10.dp))
         AccountAdminPanel(adminStats, adminAccounts, onLoadAdmin, onAdminAction)
     }
     Spacer(Modifier.height(10.dp))
-    Win98Fieldset("Delete account") {
-        AccountText("Deletion is permanent. Your nickname becomes available again.", error = true)
+    Win98Fieldset(stringResource(R.string.acc_delete)) {
+        AccountText(stringResource(R.string.acc_delete_warning), error = true)
         Spacer(Modifier.height(8.dp))
-        Win98Button("Delete account", modifier = Modifier.fillMaxWidth()) { onAction(AccountAction.DELETE_ACCOUNT) }
+        Win98Button(stringResource(R.string.acc_delete), modifier = Modifier.fillMaxWidth()) { onAction(AccountAction.DELETE_ACCOUNT) }
     }
 }
 
@@ -287,46 +289,45 @@ private fun AccountAdminPanel(
     onLoad: (Int, Boolean) -> Unit,
     onAction: (AdminAction) -> Unit,
 ) {
-    Win98Fieldset("Account administration") {
+    Win98Fieldset(stringResource(R.string.acc_admin)) {
         if (stats == null || accounts == null) {
-            AccountText("Loading account administration...")
+            AccountText(stringResource(R.string.acc_admin_loading))
             Spacer(Modifier.height(8.dp))
-            Win98Button("Retry", modifier = Modifier.fillMaxWidth()) { onLoad(1, true) }
+            Win98Button(stringResource(R.string.acc_retry), modifier = Modifier.fillMaxWidth()) { onLoad(1, true) }
             return@Win98Fieldset
         }
         AccountText(
-            "Total ${stats.total} - Active ${stats.active} - Pending ${stats.pending} - " +
-                "Locked ${stats.locked} - Moderators ${stats.moderators}",
+            stringResource(R.string.acc_admin_stats, stats.total, stats.active, stats.pending, stats.locked, stats.moderators),
         )
         Spacer(Modifier.height(8.dp))
         accounts.rows.forEach { account ->
             Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                AccountText(account.username + when {
-                    account.role == "admin" -> " (administrator)"
-                    account.moderator -> " (moderator)"
-                    else -> ""
+                AccountText(when {
+                    account.role == "admin" -> stringResource(R.string.acc_admin_tag, account.username)
+                    account.moderator -> stringResource(R.string.acc_mod_tag, account.username)
+                    else -> account.username
                 })
                 AccountText("${account.status} - ${date(account.createdAtMs)}", dim = true)
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Win98Button("Rename", Modifier.weight(1f)) {
+                    Win98Button(stringResource(R.string.acc_rename), Modifier.weight(1f)) {
                         onAction(AdminAction(AdminActionType.RENAME, account))
                     }
-                    Win98Button(if (account.moderator) "Unmod" else "Moderator", Modifier.weight(1f)) {
+                    Win98Button(if (account.moderator) stringResource(R.string.acc_unmod) else stringResource(R.string.acc_role_mod), Modifier.weight(1f)) {
                         onAction(AdminAction(AdminActionType.MODERATOR, account))
                     }
-                    Win98Button("Delete", Modifier.weight(1f)) {
+                    Win98Button(stringResource(R.string.acc_delete_short), Modifier.weight(1f)) {
                         onAction(AdminAction(AdminActionType.DELETE, account))
                     }
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Win98Button("Previous", Modifier.weight(1f), enabled = accounts.page > 1) {
+            Win98Button(stringResource(R.string.acc_previous), Modifier.weight(1f), enabled = accounts.page > 1) {
                 onLoad(accounts.page - 1, false)
             }
-            AccountText("Page ${accounts.page}/${accounts.totalPages.coerceAtLeast(1)}")
-            Win98Button("Next", Modifier.weight(1f), enabled = accounts.page < accounts.totalPages) {
+            AccountText(stringResource(R.string.rankings_page, accounts.page, accounts.totalPages.coerceAtLeast(1)))
+            Win98Button(stringResource(R.string.acc_next), Modifier.weight(1f), enabled = accounts.page < accounts.totalPages) {
                 onLoad(accounts.page + 1, false)
             }
         }
@@ -343,32 +344,32 @@ private fun AdminActionDialog(
     var username by remember(action) { mutableStateOf(action.account.username) }
     var password by remember(action) { mutableStateOf("") }
     val title = when (action.type) {
-        AdminActionType.RENAME -> "Rename account"
-        AdminActionType.MODERATOR -> if (action.account.moderator) "Remove moderator" else "Make moderator"
-        AdminActionType.DELETE -> "Delete account"
+        AdminActionType.RENAME -> stringResource(R.string.acc_rename_account)
+        AdminActionType.MODERATOR -> if (action.account.moderator) stringResource(R.string.acc_remove_mod) else stringResource(R.string.acc_make_mod)
+        AdminActionType.DELETE -> stringResource(R.string.acc_delete)
     }
     Win98Dialog(
         title = title,
         icon = R.drawable.ic_win_account,
         onDismiss = if (busy) null else onDismiss,
         buttons = {
-            Win98Button("Cancel", enabled = !busy, onClick = onDismiss)
-            Win98Button(if (action.type == AdminActionType.DELETE) "Delete" else "OK", enabled = !busy) {
+            Win98Button(stringResource(R.string.cancel), enabled = !busy, onClick = onDismiss)
+            Win98Button(if (action.type == AdminActionType.DELETE) stringResource(R.string.acc_delete_short) else stringResource(R.string.ok), enabled = !busy) {
                 onSubmit(username, password)
             }
         },
     ) {
-        AccountText("Account: ${action.account.username}")
+        AccountText(stringResource(R.string.acc_admin_target, action.account.username))
         Spacer(Modifier.height(7.dp))
         if (action.type == AdminActionType.RENAME) {
-            AccountField("New nickname", username, { username = it })
+            AccountField(stringResource(R.string.acc_new_nickname), username, { username = it })
         }
         if (action.type == AdminActionType.DELETE) {
-            AccountText("This permanently deletes the account and releases its nickname.", error = true)
+            AccountText(stringResource(R.string.acc_admin_delete_warning), error = true)
             Spacer(Modifier.height(7.dp))
         }
-        AccountField("Your administrator password", password, { password = it }, secret = true)
-        if (busy) WorkingPanel("Working...")
+        AccountField(stringResource(R.string.acc_admin_password), password, { password = it }, secret = true)
+        if (busy) WorkingPanel(stringResource(R.string.acc_working))
     }
 }
 
@@ -413,6 +414,7 @@ private fun AccountFormDialog(
     var code by remember(action) { mutableStateOf("") }
     var token by remember(action) { mutableStateOf("") }
     var confirmation by remember(action) { mutableStateOf("") }
+    val context = LocalContext.current
     var localError by remember(action) { mutableStateOf<String?>(null) }
 
     val needsNewPassword = action in setOf(
@@ -421,8 +423,8 @@ private fun AccountFormDialog(
     )
     fun submit() {
         localError = when {
-            needsNewPassword && password.length < 12 -> "Password must contain at least 12 characters."
-            needsNewPassword && password != confirm -> "The two passwords do not match."
+            needsNewPassword && password.length < 12 -> context.getString(R.string.acc_pw_min12)
+            needsNewPassword && password != confirm -> context.getString(R.string.pw_mismatch)
             else -> null
         }
         if (localError != null) return
@@ -431,17 +433,17 @@ private fun AccountFormDialog(
     }
 
     val title = when (action) {
-        AccountAction.LOGIN -> "Log in"
-        AccountAction.REGISTER -> "Create account"
-        AccountAction.CLAIM -> "Claim reserved nickname"
-        AccountAction.FORGOT -> "Forgot password"
-        AccountAction.RECOVERY_CODE -> "Use recovery code"
-        AccountAction.RESET_TOKEN -> "Reset password"
-        AccountAction.CHANGE_PASSWORD -> "Change password"
-        AccountAction.CHANGE_EMAIL -> "Change e-mail"
-        AccountAction.CONFIRM_EMAIL -> "Confirm e-mail"
-        AccountAction.RECOVERY_CODES -> "Generate recovery codes"
-        AccountAction.DELETE_ACCOUNT -> "Delete account"
+        AccountAction.LOGIN -> stringResource(R.string.acc_log_in)
+        AccountAction.REGISTER -> stringResource(R.string.acc_create)
+        AccountAction.CLAIM -> stringResource(R.string.acc_claim)
+        AccountAction.FORGOT -> stringResource(R.string.acc_forgot)
+        AccountAction.RECOVERY_CODE -> stringResource(R.string.acc_use_recovery_code)
+        AccountAction.RESET_TOKEN -> stringResource(R.string.acc_reset_password)
+        AccountAction.CHANGE_PASSWORD -> stringResource(R.string.acc_change_password)
+        AccountAction.CHANGE_EMAIL -> stringResource(R.string.acc_change_email)
+        AccountAction.CONFIRM_EMAIL -> stringResource(R.string.acc_confirm_email)
+        AccountAction.RECOVERY_CODES -> stringResource(R.string.acc_generate_codes)
+        AccountAction.DELETE_ACCOUNT -> stringResource(R.string.acc_delete)
     }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val contentMax = (screenHeight - 150.dp).coerceAtLeast(180.dp)
@@ -450,21 +452,21 @@ private fun AccountFormDialog(
         icon = R.drawable.ic_win_account,
         onDismiss = if (busy) null else onDismiss,
         buttons = {
-            Win98Button("Cancel", enabled = !busy, onClick = onDismiss)
-            Win98Button(if (action == AccountAction.DELETE_ACCOUNT) "Delete" else "OK", enabled = !busy, onClick = ::submit)
+            Win98Button(stringResource(R.string.cancel), enabled = !busy, onClick = onDismiss)
+            Win98Button(if (action == AccountAction.DELETE_ACCOUNT) stringResource(R.string.acc_delete_short) else stringResource(R.string.ok), enabled = !busy, onClick = ::submit)
         },
     ) {
         Column(Modifier.fillMaxWidth().heightIn(max = contentMax).verticalScroll(rememberScrollState())) {
             when (action) {
                 AccountAction.LOGIN -> {
                     AccountField(
-                        "Username or e-mail",
+                        stringResource(R.string.acc_identifier),
                         identifier,
                         { identifier = it },
                         autofillType = AccountAutofillType.LoginIdentifier,
                     )
                     AccountField(
-                        "Password",
+                        stringResource(R.string.acc_password),
                         password,
                         { password = it },
                         secret = true,
@@ -472,54 +474,54 @@ private fun AccountFormDialog(
                     )
                 }
                 AccountAction.REGISTER -> {
-                    AccountField("Nickname (cannot be changed)", chosenUsername, { chosenUsername = it })
-                    AccountField("E-mail", email, { email = it }, email = true)
-                    AccountField("Password", password, { password = it }, secret = true)
-                    AccountField("Confirm password", confirm, { confirm = it }, secret = true)
-                    AccountText("The anti-robot verification is solved locally before registration.", dim = true)
+                    AccountField(stringResource(R.string.acc_nickname_fixed), chosenUsername, { chosenUsername = it })
+                    AccountField(stringResource(R.string.acc_email), email, { email = it }, email = true)
+                    AccountField(stringResource(R.string.acc_password), password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_confirm_password), confirm, { confirm = it }, secret = true)
+                    AccountText(stringResource(R.string.acc_altcha_note), dim = true)
                 }
                 AccountAction.CLAIM -> {
-                    AccountField("Reserved nickname", chosenUsername, { chosenUsername = it })
-                    AccountField("Current Live Chat password", legacyPassword, { legacyPassword = it }, secret = true)
-                    AccountField("E-mail", email, { email = it }, email = true)
-                    AccountField("New account password", password, { password = it }, secret = true)
-                    AccountField("Confirm password", confirm, { confirm = it }, secret = true)
+                    AccountField(stringResource(R.string.chatopt_reserved), chosenUsername, { chosenUsername = it })
+                    AccountField(stringResource(R.string.acc_legacy_password), legacyPassword, { legacyPassword = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_email), email, { email = it }, email = true)
+                    AccountField(stringResource(R.string.acc_new_account_password), password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_confirm_password), confirm, { confirm = it }, secret = true)
                 }
-                AccountAction.FORGOT -> AccountField("Username or e-mail", identifier, { identifier = it })
+                AccountAction.FORGOT -> AccountField(stringResource(R.string.acc_identifier), identifier, { identifier = it })
                 AccountAction.RECOVERY_CODE -> {
-                    AccountField("Nickname", chosenUsername, { chosenUsername = it })
-                    AccountField("Recovery code", code, { code = it })
-                    AccountField("New password", password, { password = it }, secret = true)
-                    AccountField("Confirm password", confirm, { confirm = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_nickname), chosenUsername, { chosenUsername = it })
+                    AccountField(stringResource(R.string.acc_recovery_code), code, { code = it })
+                    AccountField(stringResource(R.string.acc_new_password), password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_confirm_password), confirm, { confirm = it }, secret = true)
                 }
                 AccountAction.RESET_TOKEN -> {
-                    AccountField("Reset token", token, { token = it })
-                    AccountField("New password", password, { password = it }, secret = true)
-                    AccountField("Confirm password", confirm, { confirm = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_reset_token), token, { token = it })
+                    AccountField(stringResource(R.string.acc_new_password), password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_confirm_password), confirm, { confirm = it }, secret = true)
                 }
                 AccountAction.CHANGE_PASSWORD -> {
-                    AccountField("Current password", currentPassword, { currentPassword = it }, secret = true)
-                    AccountField("New password", password, { password = it }, secret = true)
-                    AccountField("Confirm password", confirm, { confirm = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_current_password), currentPassword, { currentPassword = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_new_password), password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_confirm_password), confirm, { confirm = it }, secret = true)
                 }
                 AccountAction.CHANGE_EMAIL -> {
-                    AccountField("New e-mail", email, { email = it }, email = true)
-                    AccountField("Password", password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_new_email), email, { email = it }, email = true)
+                    AccountField(stringResource(R.string.acc_password), password, { password = it }, secret = true)
                 }
-                AccountAction.CONFIRM_EMAIL -> AccountField("Confirmation token", token, { token = it })
+                AccountAction.CONFIRM_EMAIL -> AccountField(stringResource(R.string.acc_confirmation_token), token, { token = it })
                 AccountAction.RECOVERY_CODES -> {
-                    AccountText("Existing unused recovery codes will be replaced.")
-                    AccountField("Password", password, { password = it }, secret = true)
+                    AccountText(stringResource(R.string.acc_codes_replace))
+                    AccountField(stringResource(R.string.acc_password), password, { password = it }, secret = true)
                 }
                 AccountAction.DELETE_ACCOUNT -> {
-                    AccountText("This cannot be undone.", error = true)
-                    AccountField("Password", password, { password = it }, secret = true)
-                    AccountField("Type ${username.orEmpty()}", confirmation, { confirmation = it })
+                    AccountText(stringResource(R.string.acc_cannot_undo), error = true)
+                    AccountField(stringResource(R.string.acc_password), password, { password = it }, secret = true)
+                    AccountField(stringResource(R.string.acc_type_to_confirm, username.orEmpty()), confirmation, { confirmation = it })
                 }
             }
             localError?.let { AccountText(it, error = true) }
             if (busy) WorkingPanel(if (action in setOf(AccountAction.REGISTER, AccountAction.CLAIM, AccountAction.FORGOT))
-                "Verification in progress..." else "Working...")
+                stringResource(R.string.acc_verifying) else stringResource(R.string.acc_working))
         }
     }
 }
@@ -573,12 +575,12 @@ private fun WorkingPanel(text: String) {
 @Composable
 private fun RecoveryCodesDialog(codes: List<String>, onDismiss: () -> Unit) {
     Win98Dialog(
-        title = "Recovery codes",
+        title = stringResource(R.string.acc_recovery_codes),
         icon = R.drawable.ic_win_account,
         onDismiss = onDismiss,
-        buttons = { Win98Button("I saved them", onClick = onDismiss) },
+        buttons = { Win98Button(stringResource(R.string.acc_saved_them), onClick = onDismiss) },
     ) {
-        AccountText("Each code works once. Save them somewhere safe; they will not be shown again.")
+        AccountText(stringResource(R.string.acc_codes_note))
         Spacer(Modifier.height(8.dp))
         Column(Modifier.fillMaxWidth().background(Win98.Sunken).sunken().padding(10.dp)) {
             codes.forEach { AccountText(it) }

@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -44,28 +45,10 @@ object VolumeMeter {
     }
 }
 
-// The hi-fi meter's fill: a single green→amber→red wash mapped across the *whole* bar, so a segment's
-// colour depends on where it sits, not how loud it is. Stops nudged off pure RGB for a warmer read.
-private val VmFillStops = arrayOf(
-    0.00f to Color(0xFF0BD85A),
-    0.42f to Color(0xFF39FF6A),
-    0.60f to Color(0xFFFFD23A),
-    0.72f to Color(0xFFFFB020),
-    0.84f to Color(0xFFFF6A3A),
-    1.00f to Color(0xFFFF4438),
-)
-
-private val VmLcdBg = Color(0xFF0C0D0A)
-private val VmBevelDark = Color(0xFF000000)
-private val VmBevelLight = Color(0x22FFFFFF)
-private val VmEtchLine = Color(0xA6000000)
-private val VmGloss = Color(0x33FFFFFF)
-private val VmGlossOut = Color(0x00FFFFFF)
-
 /**
- * The volume control as a hi-fi VU bar: one continuous green→amber→red fill in a recessed black LCD
- * trough, its width the volume, with ten faint etched dividers over it. Drag or tap anywhere sets
- * [volume] (0.0–1.0) through [onVolume]. 24dp tall for a comfortable touch target.
+ * The volume control in the player's readout style: the VU meter's blocks in the same dark VFD well,
+ * pale blue then amber then red, unlit blocks kept at 15% so the whole scale shows. Drag or tap
+ * anywhere sets [volume] (0.0 to 1.0) through [onVolume]. 24dp tall for a comfortable touch target.
  */
 @Composable
 fun VolumeMeterBar(
@@ -80,6 +63,8 @@ fun VolumeMeterBar(
     Box(
         modifier
             .height(24.dp)
+            .lcdWell()
+            .padding(horizontal = 6.dp, vertical = 5.dp)
             .onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
                 detectTapGestures(
@@ -98,42 +83,21 @@ fun VolumeMeterBar(
                     onDragCancel = onInteractionEnd,
                 ) { change, _ -> onVolume((change.position.x / widthPx).coerceIn(0f, 1f)) }
             }
-            .drawBehind { drawHiFiBar(v) },
+            .drawBehind { drawVolumeBlocks(v) },
     )
 }
 
-private fun DrawScope.drawHiFiBar(v: Float) {
-    val w = size.width
-    val h = size.height
-    val t = 1.dp.toPx()
-    val pad = 3.dp.toPx()
-
-    // Recessed trough: dark ground with an inset bevel — dark top/left, faint light bottom/right.
-    drawRect(VmLcdBg)
-    drawRect(VmBevelDark, Offset(0f, 0f), Size(w, t))
-    drawRect(VmBevelDark, Offset(0f, 0f), Size(t, h))
-    drawRect(VmBevelLight, Offset(0f, h - t), Size(w, t))
-    drawRect(VmBevelLight, Offset(w - t, 0f), Size(t, h))
-
-    val fx = pad
-    val fy = pad
-    val fw = (w - pad * 2).coerceAtLeast(0f)
-    val fh = (h - pad * 2).coerceAtLeast(0f)
-    val fillW = fw * v
-
-    if (fillW > 0f && fh > 0f) {
-        // The gradient spans the full inner width; the fill rect just reveals part of it, so a
-        // segment keeps its colour as the level rises past it.
-        val brush = Brush.horizontalGradient(*VmFillStops, startX = fx, endX = fx + fw)
-        drawRect(brush, topLeft = Offset(fx, fy), size = Size(fillW, fh))
-        // A gloss down the top half sells the glass.
-        val gloss = Brush.verticalGradient(0f to VmGloss, 0.5f to VmGlossOut, startY = fy, endY = fy + fh)
-        drawRect(gloss, topLeft = Offset(fx, fy), size = Size(fillW, fh))
-    }
-
-    // Ten etched dividers, drawn over the whole inner area so the empty part still reads as a scale.
-    val seg = fw / VolumeMeter.SEGMENTS
-    for (i in 1 until VolumeMeter.SEGMENTS) {
-        drawRect(VmEtchLine, Offset(fx + seg * i - t / 2f, fy), Size(t, fh))
+private fun DrawScope.drawVolumeBlocks(v: Float) {
+    val gap = 2.dp.toPx()
+    val n = VolumeMeter.SEGMENTS
+    val segWidth = (size.width - (n - 1) * gap) / n
+    val lit = VolumeMeter.litSegments(v)
+    for (i in 0 until n) {
+        val colour = when (VolumeMeter.tier(i)) {
+            VolumeMeter.Tier.GREEN -> Normal
+            VolumeMeter.Tier.ORANGE -> Warn
+            VolumeMeter.Tier.RED -> Peak
+        }
+        drawRect(colour, Offset(i * (segWidth + gap), 0f), Size(segWidth, size.height), alpha = if (i < lit) 1f else UNLIT_ALPHA)
     }
 }

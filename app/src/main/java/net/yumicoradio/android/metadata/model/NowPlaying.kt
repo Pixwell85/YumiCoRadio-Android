@@ -16,6 +16,5 @@ data class NowPlaying(
     /** The playlist AzuraCast is drawing from — the schedule groups the hour by this. */
     val playlist: String? = null,
 ) {
-    val hasTrack get() = title.isNotBlank()
     companion object { val EMPTY = NowPlaying("", "", null, 0, false) }
 }

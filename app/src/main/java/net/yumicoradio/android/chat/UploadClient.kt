@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -60,7 +61,7 @@ class UploadClient(private val http: OkHttpClient) {
         onProgress: (Progress) -> Unit = {},
     ): Result = withContext(Dispatchers.IO) {
         if (token.isNullOrEmpty()) {
-            return@withContext Result.Failure("Not connected to the chat, so there is no upload token yet.")
+            return@withContext Result.Failure(context.getString(R.string.upload_no_token))
         }
 
         val name = displayName(context, uri)
@@ -73,7 +74,7 @@ class UploadClient(private val http: OkHttpClient) {
         val canRead = runCatching {
             context.contentResolver.openInputStream(uri)?.use { true }
         }.getOrNull() == true
-        if (!canRead) return@withContext Result.Failure("Could not read that file.")
+        if (!canRead) return@withContext Result.Failure(context.getString(R.string.upload_unreadable))
 
         val request = buildUploadRequest(
             endpoint = endpoint,
@@ -93,16 +94,16 @@ class UploadClient(private val http: OkHttpClient) {
                         size = json.optLong("size", size.coerceAtLeast(0)),
                     )
                 } else {
-                    Result.Failure(serverMessage(text, response.code))
+                    Result.Failure(serverMessage(context, text, response.code))
                 }
             }
-        }.getOrElse { Result.Failure("Upload failed: ${it.message}") }
+        }.getOrElse { Result.Failure(context.getString(R.string.upload_failed, it.message.orEmpty())) }
     }
 
     /** The server explains its own refusals; pass that through rather than inventing wording. */
-    private fun serverMessage(body: String, code: Int): String =
+    private fun serverMessage(context: Context, body: String, code: Int): String =
         runCatching { JSONObject(body).optString("message").takeIf { it.isNotEmpty() } }
-            .getOrNull() ?: "Upload rejected by the server (HTTP $code)."
+            .getOrNull() ?: context.getString(R.string.upload_rejected, code)
 
     private fun displayName(context: Context, uri: Uri): String {
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->

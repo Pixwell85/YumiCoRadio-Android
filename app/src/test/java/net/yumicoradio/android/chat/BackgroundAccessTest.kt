@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -67,7 +68,7 @@ class BackgroundAccessTest {
         )
 
         assertEquals(
-            "Notification access is off. The chat service may run, but its permanent notification is hidden.",
+            R.string.notif_access_off,
             notificationAccessSummary(access),
         )
     }
@@ -81,7 +82,7 @@ class BackgroundAccessTest {
         )
 
         assertEquals(
-            "The Chat connection notification channel is disabled.",
+            R.string.notif_connection_off,
             notificationAccessSummary(access),
         )
     }
@@ -123,7 +124,7 @@ class BackgroundAccessTest {
             notificationAccess = access,
         )
 
-        assertEquals("Open to verify battery settings and background protection.", summary)
-        assertFalse(summary.contains("HyperOS", ignoreCase = true))
+        // The neutral sentence, not an OEM one: no vendor is named on the ready path.
+        assertEquals(R.string.bg_summary_ready, summary)
     }
 }

@@ -39,7 +39,8 @@ object NickColors {
      * win over the derived one.
      */
     fun forNick(nick: String, overrides: Map<String, String> = emptyMap()): String {
-        overrides[nick]?.takeIf { it.isNotBlank() }?.let { return it }
+        // A colour from the server is only used when it is a real #rrggbb: toColorInt() throws on anything else.
+        overrides[nick]?.takeIf { ChatProtocol.isValidNickColor(it) }?.let { return it }
 
         // Matches JS: hash = charCode + ((hash << 5) - hash), which overflows to 32 bits there and
         // wraps identically in Kotlin's Int.

@@ -120,7 +120,8 @@ class Win98PaletteTest {
         assert(luminance < 100) { "seed luminance $luminance would take the light branch" }
 
         val dark = Win98Palette.Dark
-        assertEquals(darkLighten(0.2), dark.highlight, "--button-highlight, dark branch")
+        // Bevel strengths diverge from theme22 on purpose; see Win98Palette.DARK_HIGHLIGHT.
+        assertEquals(darkLighten(Win98Palette.DARK_HIGHLIGHT), dark.highlight, "--button-highlight, dark branch")
         assertEquals(darkDerive(0.5), dark.sunken, "--window, dark branch")
         assert(dark.highlight != Color.White) { "the dark branch must not keep a white highlight" }
         assert(dark.sunken != Color.White) { "the dark branch must not keep white wells" }
@@ -130,8 +131,10 @@ class Win98PaletteTest {
     fun `dark greys follow the same derivation as the light ones`() {
         val dark = Win98Palette.Dark
         assertEquals(Color(darkSeed.first, darkSeed.second, darkSeed.third), dark.face, "--surface")
-        assertEquals(darkLighten(0.13), dark.faceLit, "--button-face")
-        assertEquals(darkDerive(0.67), dark.shadow, "--button-shadow")
+        assertEquals(darkLighten(Win98Palette.DARK_FACE_LIT), dark.faceLit, "--button-face")
+        assertEquals(darkDerive(Win98Palette.DARK_SHADOW), dark.shadow, "--button-shadow")
+        // Wider than the site's, never narrower: the point of the divergence.
+        assert(Win98Palette.DARK_HIGHLIGHT > 0.2 && Win98Palette.DARK_SHADOW < 0.67)
         assertEquals(darkDerive(0.05), dark.darkEdge, "--window-frame")
         assertEquals(darkDerive(0.93), dark.borderMid, "--window-border-mid")
     }

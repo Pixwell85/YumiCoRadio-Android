@@ -3,20 +3,22 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
+import androidx.annotation.StringRes
 import net.yumicoradio.android.chat.model.ChatUser
 import org.json.JSONObject
 
-enum class ModerationAction(val label: String) {
-    KICK("Kick"),
-    KICK_DELETE("Kick and delete public messages"),
-    MUTE_5M("Mute for 5 minutes"),
-    MUTE_30M("Mute for 30 minutes"),
-    MUTE_1H("Mute for 1 hour"),
-    BAN_PERMANENT("Ban permanently"),
-    BAN_PERMANENT_DELETE("Ban permanently and delete messages"),
-    BAN_24H("Ban for 24 hours"),
-    BAN_24H_DELETE("Ban for 24 hours and delete messages"),
-    RESET_QUOTA("Reset upload quota"),
+enum class ModerationAction(@param:StringRes val label: Int) {
+    KICK(R.string.mod_kick),
+    KICK_DELETE(R.string.mod_kick_delete),
+    MUTE_5M(R.string.mod_mute_5m),
+    MUTE_30M(R.string.mod_mute_30m),
+    MUTE_1H(R.string.mod_mute_1h),
+    BAN_PERMANENT(R.string.mod_ban),
+    BAN_PERMANENT_DELETE(R.string.mod_ban_delete),
+    BAN_24H(R.string.mod_ban_24h),
+    BAN_24H_DELETE(R.string.mod_ban_24h_delete),
+    RESET_QUOTA(R.string.mod_reset_quota),
 }
 
 data class ModerationCommand(val event: String, val payload: JSONObject)

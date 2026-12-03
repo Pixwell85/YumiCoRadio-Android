@@ -3,6 +3,14 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -102,7 +110,12 @@ fun Win98Checkbox(
     modifier: Modifier = Modifier,
     description: String? = null,
 ) {
-    Column(modifier.fillMaxWidth().tappable { onToggle(!checked) }.padding(vertical = 5.dp)) {
+    Column(
+        modifier.fillMaxWidth().tappable { onToggle(!checked) }
+            // The tap target is custom-drawn, so TalkBack needs the role and the state spelled out.
+            .semantics(mergeDescendants = true) { role = Role.Checkbox; toggleableState = ToggleableState(checked) }
+            .padding(vertical = 5.dp),
+    ) {
         // The box and its label share one centred row; the description hangs underneath, indented
         // to the label. Putting both texts in a column beside the box left the label riding low.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +145,9 @@ fun Win98Radio(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().tappable(onSelect).padding(vertical = 5.dp),
+        modifier.fillMaxWidth().tappable(onSelect)
+            .semantics(mergeDescendants = true) { role = Role.RadioButton; this.selected = selected }
+            .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -154,6 +169,23 @@ fun Win98Radio(
     }
 }
 
+/**
+ * The same bar for work of unknown length: the blocks fill from left to right, then start over, as
+ * the website's loaders do. The animation only runs while this is composed, so a finished load costs nothing.
+ */
+@Composable
+fun Win98IndeterminateProgressBar(modifier: Modifier = Modifier) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "progress")
+    val fraction by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1800, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "progress-fill",
+    )
+    Win98ProgressBar(fraction, modifier)
+}
+
 /** A determinate Win9x progress bar: chunky blue blocks in a sunken well. */
 @Composable
 fun Win98ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
@@ -167,9 +199,14 @@ fun Win98ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
                 val blockWidth = 8.dp.toPx()
                 val gap = 2.dp.toPx()
                 val filled = (size.width * fraction.coerceIn(0f, 1f))
+                // One ramp across the whole bar, cut into blocks, as the site's masked gradient.
+                val ramp = Win98.DarkProgressRamp?.let {
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(it, startX = 0f, endX = size.width)
+                }
                 var x = 0f
                 while (x + blockWidth <= filled) {
-                    drawRect(Win98.DialogBlue, Offset(x, 0f), Size(blockWidth, size.height))
+                    if (ramp != null) drawRect(ramp, Offset(x, 0f), Size(blockWidth, size.height))
+                    else drawRect(Win98.DialogBlue, Offset(x, 0f), Size(blockWidth, size.height))
                     x += blockWidth + gap
                 }
             },

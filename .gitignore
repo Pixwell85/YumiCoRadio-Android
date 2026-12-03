@@ -25,3 +25,6 @@ keystore.properties
 
 # Working notes: local only, never published
 docs/superpowers/
+
+# Local knowledge graph output
+graphify-out/

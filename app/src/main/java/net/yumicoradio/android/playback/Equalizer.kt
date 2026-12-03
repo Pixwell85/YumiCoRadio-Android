@@ -32,8 +32,6 @@ object Equalizer {
     private val gen = AtomicInteger(0)
     val generation: Int get() = gen.get()
 
-    val isEnabled: Boolean get() = enabled
-    fun currentGains(): List<Int> = gains
 
     fun setEnabled(on: Boolean) {
         enabled = on

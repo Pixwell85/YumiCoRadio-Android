@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.account
 
+import net.yumicoradio.android.util.AppText
+import net.yumicoradio.android.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +40,11 @@ class AccountRepository(
             } else {
                 _state.value = AccountSnapshot(restoring = false, offline = true, message = error.message)
             }
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // A malformed reply must not escape into the app scope, where nothing catches it.
+            _state.value = AccountSnapshot(restoring = false, offline = true)
         }
     }
 
@@ -99,7 +106,7 @@ class AccountRepository(
     suspend fun bearerToken(): String? = tokens.load()
 
     suspend fun <T> authenticated(block: suspend (String) -> T): Result<T> = operation {
-        val token = tokens.load() ?: throw AccountApiException(401, "session_expired", "Session expired")
+        val token = tokens.load() ?: throw AccountApiException(401, "session_expired", AppText.get(R.string.accerr_session_expired, "Session expired"))
         try { block(token) } catch (error: AccountApiException) {
             if (error.status == 401) {
                 tokens.clear()
@@ -136,7 +143,7 @@ class AccountRepository(
     private suspend fun <T> operation(block: suspend () -> T): Result<T> {
         _state.update { it.copy(busy = true, message = null) }
         return runCatching { block() }
-            .onFailure { error -> _state.update { it.copy(message = error.message ?: "Account request failed") } }
+            .onFailure { error -> _state.update { it.copy(message = error.message ?: AppText.get(R.string.acc_request_failed, "Account request failed.")) } }
             .also { _state.update { state -> state.copy(busy = false) } }
     }
 }

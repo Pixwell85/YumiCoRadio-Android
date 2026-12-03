@@ -17,7 +17,5 @@ enum class StreamQuality(
         val DEFAULT = HIGH
         fun fromId(id: String?): StreamQuality =
             entries.firstOrNull { it.id == id } ?: DEFAULT
-        fun fromMediaId(mediaId: String?): StreamQuality =
-            entries.firstOrNull { it.mediaId == mediaId } ?: DEFAULT
     }
 }

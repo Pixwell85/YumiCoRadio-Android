@@ -3,8 +3,10 @@
 The official native Android app for
 [Yumi Co. Radio](https://yumicoradio.net), a 24/7 online radio station playing
 Future Funk, City Pop, Nu Disco and Vaporwave, with a retro Windows 9x look.
+Version 1.0 is a complete redesign of the interface, inspired by the station's
+Star OS 99 website.
 
-No ads, no accounts, no analytics and no third-party tracking.
+No ads, no analytics and no third-party tracking. An account is optional.
 
 ## Download
 
@@ -17,7 +19,10 @@ No ads, no accounts, no analytics and no third-party tracking.
 - Live stream at 256 kbps, 128 kbps (MP3) or 64 kbps (AAC).
 - Background and lock-screen playback, with notification, Bluetooth and headset
   controls.
-- Android Auto.
+- Android Auto: browse the station, start the saved stream and vote from the
+  dashboard.
+- Like and dislike the current track from the player, notification, lock screen
+  and Android Auto. Voting needs no account.
 - Now playing information with artist, title, cover art, elapsed time and bitrate.
 - A real VU meter measured from the decoded audio. No microphone permission is
   required.
@@ -36,14 +41,24 @@ No ads, no accounts, no analytics and no third-party tracking.
   can opt in to remembering it, stored encrypted on the device via the Android
   Keystore, and turn that off again from the chat options.
 
-**Schedule and history**
+**Schedule, history and rankings**
 
 - The current hour as a live bar, what is on now, and what is coming up.
-- Recently played, with thumbnails.
+- Recently played, by day, with covers, search and paging.
+- Track Rankings for the day, week and month, with Likes, Dislikes and My Votes.
+  Votes can be changed while their period is open.
+- Tap a track to copy it or search for it on YouTube, Google or Spotify.
+
+**Account (optional)**
+
+- Reserve a nickname, upload files in Live Chat and keep your votes on every
+  device. Listening never requires an account.
 
 **Appearance**
 
-- Light and dark modes based on the website's own themes.
+- Light and dark modes based on the website's own themes, selectable desktop
+  backgrounds, and a mini player that can be turned off.
+- English, French, Spanish, German and Japanese.
 
 ## Tech
 
@@ -82,12 +97,6 @@ Unit tests cover stream parsers, the schedule builder, chat protocol and state,
 emote parsing, nickname colours, theme derivation and VU meter arithmetic. The
 playback, socket and Compose layers are exercised on a device.
 
-## Roadmap toward 1.0
-
-- **Localization:** French, Japanese, Spanish and German.
-- **Personalization:** selectable desktop backgrounds and additional colour
-  palettes.
-
 ## Privacy
 
 The app ships no analytics, Google Play Services or Firebase. This can be checked
@@ -96,6 +105,10 @@ with:
 ```bash
 ./gradlew :app:dependencies | grep -i 'gms\|firebase\|analytics'   # expect no matches
 ```
+
+The only optional network call outside the station's own servers is the update
+check against f-droid.org, which is off by default and never downloads or installs
+anything.
 
 The app requests internet access and the foreground-service, notification and
 wake-lock permissions needed for playback and chat. The optional Maximum

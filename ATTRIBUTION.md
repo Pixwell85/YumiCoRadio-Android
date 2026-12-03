@@ -155,7 +155,8 @@ Still worth a written line from Blackcrack — see
 
 ## Station assets
 
-`radio_logo.webp`, `default_cover.webp`, `ic_launcher_*`, `ic_notify_star.xml` —
+`radio_logo.webp`, `default_cover.webp`, `ic_launcher_*`, `ic_notify_star.xml`, `ic_start_star.webp`
+(the station's star, drawn by the station's owner) —
 Yumi Co. Radio's own. Not covered by the GPLv3 grant; please don't ship a fork
 under the station's identity.
 

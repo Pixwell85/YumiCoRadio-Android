@@ -27,14 +27,14 @@ import net.yumicoradio.android.playback.AudioLevels
 import net.yumicoradio.android.playback.VuScale
 
 /** The site's meter colours: theme accent, then amber, then red (`js/yumiPlayer.js:581`). */
-private val Normal = Color(0xFFA6CAF0)
-private val Warn = Color(0xFFC8C800)
-private val Peak = Color(0xFFC80000)
+internal val Normal = Color(0xFFA6CAF0)
+internal val Warn = Color(0xFFC8C800)
+internal val Peak = Color(0xFFC80000)
 /** `--visualizer-bar-peak-color` in theme19. White was my own invention, and it showed. */
 private val Marker = Color(0xFFFF6600)
 
 /** Unlit segments are drawn, not omitted — the site keeps the whole ladder visible at 15% alpha. */
-private const val UNLIT_ALPHA = 0.15f
+internal const val UNLIT_ALPHA = 0.15f
 
 /**
  * The website's default visualiser — `vumeter`, per `js/yumiPlayer.js:38` — as two stacked

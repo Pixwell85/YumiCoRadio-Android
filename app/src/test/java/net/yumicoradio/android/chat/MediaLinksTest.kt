@@ -77,6 +77,18 @@ class MediaLinksTest {
     }
 
     @Test
+    fun `a foreign host with the uploads path is not treated as a station upload`() {
+        listOf(
+            "https://evil.test/chat/uploads/x.mp3",
+            "https://s1.yumicoradio.net.evil.test/chat/uploads/x.mp3",
+            "https://evil.test/x.mp3?u=https://s1.yumicoradio.net/chat/uploads/a",
+        ).forEach { url ->
+            assertTrue(!MediaLinks.find(url).first().isUpload, "$url was treated as a station upload")
+        }
+        assertTrue(MediaLinks.find("https://S1.YumiCoRadio.net/chat/uploads/x.mp3").single().isUpload)
+    }
+
+    @Test
     fun `http and https are both matched`() {
         assertEquals(2, MediaLinks.find("http://a.test/x.png https://b.test/y.png").size)
     }

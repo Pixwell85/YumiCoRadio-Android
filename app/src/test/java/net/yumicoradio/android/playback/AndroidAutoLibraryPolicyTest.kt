@@ -57,4 +57,13 @@ class AndroidAutoLibraryPolicyTest {
             androidAutoQualityFor(StreamQuality.HIGH.mediaId, StreamQuality.AAC64),
         )
     }
+
+    @Test
+    fun `an unknown media id keeps the remembered stream instead of resetting it`() {
+        assertEquals(
+            StreamQuality.AAC64,
+            androidAutoQualityFor("some_other_app_item", StreamQuality.AAC64),
+        )
+        assertEquals(StreamQuality.LOW, androidAutoQualityFor(null, StreamQuality.LOW))
+    }
 }

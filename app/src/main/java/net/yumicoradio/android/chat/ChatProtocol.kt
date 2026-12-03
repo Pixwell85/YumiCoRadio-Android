@@ -29,11 +29,11 @@ object ChatProtocol {
         )
     }
 
-    fun parsePresence(json: JSONObject): ChatMessage? {
+    fun parsePresence(json: JSONObject, texts: ChatTexts = ChatTexts()): ChatMessage? {
         val nickname = json.optString("nickname").takeIf { it.isNotEmpty() } ?: return null
         val text = when (json.optString("action")) {
-            "join" -> "$nickname joined the chat."
-            "leave" -> "$nickname left the chat."
+            "join" -> texts.joined(nickname)
+            "leave" -> texts.left(nickname)
             else -> return null
         }
         return ChatMessage(

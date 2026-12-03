@@ -20,6 +20,8 @@ data class CurrentVote(
     val nextResetMs: Long,
     val changed: Boolean,
 )
+/** A past vote changed from My Votes: `/v1/my-vote` answers without an occurrence. */
+data class ExistingVote(val track: RatingTrack, val choice: VoteChoice, val ballot: Ballot)
 data class RankingPeriod(
     val type: RankingPeriodType,
     val key: String,

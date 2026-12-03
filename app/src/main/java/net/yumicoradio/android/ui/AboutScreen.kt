@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,30 +41,27 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
         Win98Fieldset("Yumi Co. Radio") {
             Text(
-                "Welcome to Yumi Co. Radio!",
+                stringResource(R.string.about_welcome),
                 fontFamily = W95FA, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 color = Win98.Ink,
             )
             Spacer(Modifier.height(5.dp))
             Text(
-                "A 24/7 webradio featuring Future Funk, Japanese City Pop from the 70s, 80s & 90s, " +
-                    "Anime Groove, Nu Disco, a touch of Vaporwave and Synthwave, along with " +
-                    "related sub-genres.",
+                stringResource(R.string.about_description),
                 fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink, lineHeight = 16.sp,
             )
         }
 
         Spacer(Modifier.height(10.dp))
 
-        Win98Fieldset("Streaming Links") {
+        Win98Fieldset(stringResource(R.string.about_streaming)) {
             Text(
-                "Use these URLs to listen in your favourite media player (Winamp, foobar2000, " +
-                    "VLC, MPV…) or any app or game that supports streaming.",
+                stringResource(R.string.about_streaming_text),
                 fontFamily = W95FA, fontSize = 10.sp, color = Win98.Ink, lineHeight = 14.sp,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "HTTP links offer better compatibility with games, older players and legacy devices.",
+                stringResource(R.string.about_http_note),
                 fontFamily = W95FA, fontSize = 9.sp, color = Win98.InkDim, lineHeight = 13.sp,
             )
             Spacer(Modifier.height(8.dp))
@@ -91,9 +90,9 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
 
         Spacer(Modifier.height(10.dp))
 
-        Win98Fieldset("Playlist Files") {
+        Win98Fieldset(stringResource(R.string.about_playlists)) {
             Text(
-                "Download a playlist file to quickly add Yumi Co. Radio to your media player.",
+                stringResource(R.string.about_playlists_text),
                 fontFamily = W95FA, fontSize = 10.sp, color = Win98.Ink, lineHeight = 14.sp,
             )
             Spacer(Modifier.height(6.dp))
@@ -118,36 +117,39 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
 
         Spacer(Modifier.height(10.dp))
 
-        Win98Fieldset("This App") {
+        Win98Fieldset(stringResource(R.string.about_this_app)) {
             Text(
-                "The official Yumi Co. Radio app: the station's player, its live chat and its " +
-                    "programming schedule, in the same Windows 9x dress as the website.",
+                stringResource(R.string.about_app_text),
                 fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink, lineHeight = 16.sp,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Version ${BuildConfig.VERSION_NAME}",
+                stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                 fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim,
             )
             Spacer(Modifier.height(6.dp))
             Win98Button(
                 label = if (updateState is net.yumicoradio.android.update.UpdateState.Checking) {
-                    "Checking F-Droid..."
+                    stringResource(R.string.about_checking)
                 } else {
-                    "Check for updates"
+                    stringResource(R.string.about_check_updates)
                 },
                 enabled = updateState !is net.yumicoradio.android.update.UpdateState.Checking,
                 onClick = { vm.checkForUpdates() },
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                "Free software under the GPLv3. No trackers, no analytics, no ads.",
+                stringResource(R.string.about_free_software),
                 fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim, lineHeight = 14.sp,
             )
             Spacer(Modifier.height(6.dp))
-            Link("yumicoradio.net", "https://yumicoradio.net", uris::openUri)
+            Win98Button(
+                label = stringResource(R.string.about_visit_website),
+                onClick = { uris.openUri("https://yumicoradio.net") },
+            )
+            Spacer(Modifier.height(4.dp))
             Link(
-                "Source code on GitHub",
+                stringResource(R.string.about_source),
                 "https://github.com/Pixwell85/yumicoradio-android",
                 uris::openUri,
             )

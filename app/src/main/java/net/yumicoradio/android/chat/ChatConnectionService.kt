@@ -136,7 +136,7 @@ class ChatConnectionService : Service() {
 
         val notification = NotificationCompat.Builder(this, MESSAGES_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(if (isPm) "${message.user} (private)" else message.user)
+            .setContentTitle(if (isPm) getString(R.string.notif_pm_title, message.user) else message.user)
             .setContentText(message.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message.text))
             .setContentIntent(openAppIntent())
@@ -154,8 +154,8 @@ class ChatConnectionService : Service() {
             // The station's star, not the platform's sync glyph — two arrows chasing each other say
             // "syncing", which is neither what this is nor recognisable as this app.
             .setSmallIcon(R.drawable.ic_notify_star)
-            .setContentTitle("Live Chat connected")
-            .setContentText("Staying connected in the background")
+            .setContentTitle(getString(R.string.notif_connected_title))
+            .setContentText(getString(R.string.notif_connected_text))
             .setContentIntent(openAppIntent())
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -181,7 +181,7 @@ class ChatConnectionService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(
                 CONNECTION_CHANNEL,
-                "Chat connection",
+                getString(R.string.channel_connection),
                 // The permanent one is deliberately quiet: it is a status, not an event.
                 NotificationManager.IMPORTANCE_LOW,
             ),
@@ -189,7 +189,7 @@ class ChatConnectionService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(
                 MESSAGES_CHANNEL,
-                "Chat messages",
+                getString(R.string.channel_messages),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )

@@ -9,6 +9,7 @@ class SleepTimer(private val nowMs: () -> Long) {
     private var onExpire: (() -> Unit)? = null
 
     val isActive: Boolean get() = deadline != null
+    val deadlineMs: Long? get() = deadline
 
     fun start(durationMs: Long, onExpire: () -> Unit) {
         deadline = nowMs() + durationMs

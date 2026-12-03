@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
@@ -16,8 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.media.RingtoneManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -29,9 +32,12 @@ import net.yumicoradio.android.chat.NotificationMode
 import net.yumicoradio.android.chat.model.NickState
 import net.yumicoradio.android.ui.components.LocalChatFontScale
 import net.yumicoradio.android.ui.components.LocalChatShowTimestamps
-import net.yumicoradio.android.ui.components.MiniPlayer
-import net.yumicoradio.android.ui.components.TabBar
-import net.yumicoradio.android.ui.components.TabItem
+import net.yumicoradio.android.ui.components.NowPlayingStrip
+import net.yumicoradio.android.ui.components.PlayerControls
+import net.yumicoradio.android.ui.components.StartItem
+import net.yumicoradio.android.ui.components.TaskButton
+import net.yumicoradio.android.ui.components.Taskbar
+import net.yumicoradio.android.ui.components.voteLed
 import net.yumicoradio.android.ui.components.Win98Window
 import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98Dialog
@@ -48,8 +54,19 @@ internal fun shouldRefreshVote(previous: Screen, current: Screen): Boolean =
 
 internal fun canOpenMyVotes(signedIn: Boolean): Boolean = true
 
-internal fun miniPlayerTransportIcon(playbackRequested: Boolean): String =
-    if (playbackRequested) "■" else "▶"
+/**
+ * The window the taskbar's own slot remembers. The player and a pinned chat have their own buttons,
+ * so visiting either leaves that slot on the window the user opened from the Start menu.
+ */
+internal fun rememberedTaskWindow(openWindow: Screen?, screen: Screen, chatPinned: Boolean): Screen? =
+    if (screen == Screen.Player || (screen == Screen.Chat && chatPinned)) openWindow else screen
+
+/** The taskbar's buttons: the player, the chat while it is kept connected, then that open window. */
+internal fun taskbarWindows(openWindow: Screen?, chatPinned: Boolean): List<Screen> = buildList {
+    add(Screen.Player)
+    if (chatPinned) add(Screen.Chat)
+    if (openWindow != null && openWindow !in this) add(openWindow)
+}
 
 internal data class MiniPlayerVoteControls(
     val likeActive: Boolean,
@@ -75,10 +92,16 @@ fun Shell(
 ) {
     var screen by rememberSaveable { mutableStateOf(Screen.Player) }
     var previousScreen by remember { mutableStateOf(Screen.Player) }
+    var openWindow by rememberSaveable { mutableStateOf<Screen?>(null) }
     val ratingsVm: RatingsViewModel = viewModel()
+    val context = LocalContext.current
+    val app = context.applicationContext as YumiApp
+    // Null until the stored preference arrives: the chat's own slot is not given away in that frame.
+    val chatPinned by app.prefs.stayConnected.collectAsState(initial = null)
 
-    LaunchedEffect(screen) {
+    LaunchedEffect(screen, chatPinned) {
         if (shouldRefreshVote(previousScreen, screen)) ratingsVm.refreshVote()
+        chatPinned?.let { openWindow = rememberedTaskWindow(openWindow, screen, it) }
         previousScreen = screen
     }
 
@@ -95,11 +118,9 @@ fun Shell(
 
     // A PM ding while the app is on screen (any tab). repeatOnLifecycle(STARTED) means it does not
     // fire in the background — there, ChatConnectionService's own notification already sounds.
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(Unit) {
-        val app = context.applicationContext as YumiApp
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             app.chat.pmSound.collect {
                 // Respect "Nothing" the same way the notifications do: a user who silenced chat
@@ -114,14 +135,17 @@ fun Shell(
         }
     }
 
+    // Android Back brings the player to the front and leaves the window on the taskbar; the window's
+    // own X closes it.
     val back = { screen = Screen.Player }
+    val close = {
+        if (openWindow == screen) openWindow = null
+        screen = Screen.Player
+    }
     BackHandler(enabled = screen != Screen.Player) { back() }
 
-    // The nav bar rides every screen, so sub-views reach each other directly. Back lives here
-    // rather than in the title bar: a Win9x title bar has a fixed height and holds no controls.
     fun openMenuDestination(destination: MenuDestination) {
         screen = when (destination) {
-            MenuDestination.BACK -> Screen.Player
             MenuDestination.HISTORY -> Screen.History
             MenuDestination.RANKINGS -> Screen.Rankings
             MenuDestination.SCHEDULE -> Screen.Schedule
@@ -130,64 +154,71 @@ fun Shell(
             MenuDestination.ACCOUNT -> Screen.Account
             MenuDestination.CONTACT -> Screen.Contact
             MenuDestination.ABOUT -> Screen.About
+            MenuDestination.WEBSITE -> {
+                runCatching { uriHandler.openUri("https://yumicoradio.net") }
+                screen
+            }
         }
     }
 
-    fun menuTab(entry: PlayerMenuEntry): TabItem = when (entry) {
-        is PlayerMenuEntry.Action -> TabItem(entry.label, icon = entry.icon) {
-            openMenuDestination(entry.destination)
+    // The old menu bar's entries, flattened into one Start menu with a rule between groups.
+    val startItems = playerMenuLayout().flatMapIndexed { i, entry ->
+        val rows = when (entry) {
+            is PlayerMenuEntry.Action -> listOf(StartItem(stringResource(entry.label), entry.icon) { openMenuDestination(entry.destination) })
+            is PlayerMenuEntry.Group -> entry.items.map { StartItem(stringResource(it.label), it.icon) { openMenuDestination(it.destination) } }
         }
-        is PlayerMenuEntry.Group -> TabItem(
-            label = entry.label,
-            children = entry.items.map { child ->
-                TabItem(child.label, icon = child.icon) { openMenuDestination(child.destination) }
-            },
-            onClick = {},
-        )
+        if (i == 0) rows else listOf(StartItem(null)) + rows
     }
-    val tabs = playerMenuLayout(includeBack = screen != Screen.Player).map(::menuTab)
+
+    val np by vm.nowPlaying.collectAsState()
+    val playbackRequested by vm.playbackRequested.collectAsState()
+    val rating by ratingsVm.vote.collectAsState()
+    val vote = rating.currentVote?.choice ?: VoteChoice.NONE
+    LaunchedEffect(np.artist, np.title) { ratingsVm.refreshVote() }
+    var tappedLike by remember { mutableStateOf<Boolean?>(null) }
+    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     // The desktop behind the windows: the website's own body gradient, not a flat colour.
-    Box(Modifier.fillMaxSize().background(Win98.DesktopBrush)) {
+    Column(Modifier.fillMaxSize().background(Win98.DesktopBrush).imePadding()) {
+      Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         when (screen) {
-            Screen.Player -> PlayerFrame {
+            Screen.Player -> PlayerFrame { maxWindowHeight ->
                 NowPlayingScreen(
-                    vm = vm, tabs = tabs, onShare = onShare, onSleep = onSleep,
+                    modifier = Modifier.heightIn(max = maxWindowHeight),
+                    vm = vm, onShare = onShare, onSleep = onSleep,
                     onMinimize = onMinimize, onClose = onQuit, ratingsVm = ratingsVm,
                 )
             }
             Screen.History ->
-                SubView("Recently Played", R.drawable.ic_win_history, vm, ratingsVm, tabs, back, onMinimize) { HistoryContent(vm) }
+                SubView(stringResource(R.string.window_history), R.drawable.ic_win_history, ratingsVm, close, onMinimize) { HistoryContent(vm) }
             Screen.Rankings -> {
-                SubView("Track Rankings", R.drawable.ic_win_rankings, vm, ratingsVm, tabs, back, onMinimize) {
+                SubView(stringResource(R.string.window_rankings), R.drawable.ic_win_rankings, ratingsVm, close, onMinimize) {
                     RankingsContent(ratingsVm)
                 }
             }
             Screen.MyVotes -> {
-                SubView("My Votes", R.drawable.ic_win_rankings, vm, ratingsVm, tabs, back, onMinimize) {
+                SubView(stringResource(R.string.window_my_votes), R.drawable.ic_win_rankings, ratingsVm, close, onMinimize) {
                     RankingsContent(ratingsVm, initialMyVotes = true)
                 }
             }
             Screen.Options -> {
-                // The chat's settings live here too, so everything is in one place.
-                val chatVm: ChatViewModel = viewModel()
-                SubView("Options", R.drawable.ic_win_settings, vm, ratingsVm, tabs, back, onMinimize) { SettingsContent(vm) }
+                SubView(stringResource(R.string.window_options), R.drawable.ic_win_settings, ratingsVm, close, onMinimize) { SettingsContent(vm) }
             }
             Screen.Contact ->
-                SubView("Contact", R.drawable.ic_win_contact, vm, ratingsVm, tabs, back, onMinimize) {
+                SubView(stringResource(R.string.window_contact), R.drawable.ic_win_contact, ratingsVm, close, onMinimize) {
                     ContactContent()
                 }
             Screen.Account -> {
                 val accountVm: AccountViewModel = viewModel()
-                SubView("My Account", R.drawable.ic_win_account, vm, ratingsVm, tabs, back, onMinimize) {
+                SubView(stringResource(R.string.window_account), R.drawable.ic_win_account, ratingsVm, close, onMinimize) {
                     AccountContent(accountVm, onOpenMyVotes = { screen = Screen.MyVotes })
                 }
             }
             Screen.About ->
-                SubView("About", R.drawable.ic_win_about, vm, ratingsVm, tabs, back, onMinimize) { AboutContent(vm) }
+                SubView(stringResource(R.string.window_about), R.drawable.ic_win_about, ratingsVm, close, onMinimize) { AboutContent(vm) }
             Screen.Schedule -> {
                 val scheduleVm: ScheduleViewModel = viewModel()
-                SubView("Programming Schedule", R.drawable.ic_win_schedule, vm, ratingsVm, tabs, back, onMinimize) {
+                SubView(stringResource(R.string.window_schedule), R.drawable.ic_win_schedule, ratingsVm, close, onMinimize) {
                     ScheduleContent(scheduleVm)
                 }
             }
@@ -202,16 +233,56 @@ fun Shell(
                 val nickState by chatVm.nick.collectAsState()
                 val status by chatVm.status.collectAsState()
                 val chatTitle = (nickState as? NickState.Joined)?.let {
-                    "Live Chat - ${it.nickname} · ${status.label}"
-                } ?: "Live Chat"
+                    stringResource(R.string.window_chat_joined, it.nickname, stringResource(status.label))
+                } ?: stringResource(R.string.window_chat)
                 CompositionLocalProvider(
                     LocalChatFontScale provides fontSize.scale,
                     LocalChatShowTimestamps provides showTimestamps,
                 ) {
-                    SubView(chatTitle, R.drawable.ic_win_chat, vm, ratingsVm, tabs, back, onMinimize) {
+                    SubView(chatTitle, R.drawable.ic_win_chat, ratingsVm, close, onMinimize) {
                         ChatContent(chatVm, vm, onOpenAccount = { screen = Screen.Account })
                     }
                 }
+            }
+        }
+      }
+        // Hidden while typing: the keyboard is the bottom of the screen then, and the chat's own
+        // send bar needs the room.
+        if (!imeOpen) {
+            val miniOn by vm.miniPlayerVisible.collectAsState()
+            val quality by vm.quality.collectAsState()
+            val playing by vm.isPlaying.collectAsState()
+            val bufferLit by vm.bufferLit.collectAsState()
+            val voteControls = miniPlayerVoteControls(vote, rating.loading)
+            val controls = @Composable {
+                PlayerControls(
+                    playbackRequested = playbackRequested,
+                    likeLed = voteLed(voteControls.likeActive, liked = true, pending = rating.loading && tappedLike == true),
+                    dislikeLed = voteLed(voteControls.dislikeActive, liked = false, pending = rating.loading && tappedLike == false),
+                    votesEnabled = voteControls.enabled,
+                    onToggle = { vm.toggle() },
+                    onLike = { tappedLike = true; ratingsVm.toggle(VoteChoice.LIKE) },
+                    onDislike = { tappedLike = false; ratingsVm.toggle(VoteChoice.DISLIKE) },
+                )
+            }
+            // The controls live in the strip when it is shown, in the tray otherwise; never on the
+            // player, which has its own full-size deck.
+            val stripShown = miniOn && screen != Screen.Player
+            if (stripShown) {
+                NowPlayingStrip(
+                    np.artist, np.title, np.artworkUrl, "${quality.kbps}K", playing, bufferLit,
+                    onOpen = { screen = Screen.Player }, controls = controls,
+                )
+            }
+            Box(Modifier.background(Win98.Face).navigationBarsPadding()) {
+                Taskbar(
+                    start = startItems,
+                    windows = taskbarWindows(openWindow, chatPinned == true).map { w ->
+                        val (label, icon) = taskLabel(w)
+                        TaskButton(stringResource(label), icon, screen == w) { screen = w }
+                    },
+                    controls = if (stripShown || screen == Screen.Player) null else controls,
+                )
             }
         }
     }
@@ -235,74 +306,67 @@ fun Shell(
  * Forcing a minimum of one viewport gives it that space back.
  */
 @Composable
-private fun PlayerFrame(content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+private fun PlayerFrame(content: @Composable ColumnScope.(maxWindowHeight: Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The window is capped at the screen so its artwork shrinks to fit. Below 400dp of room the
+        // controls alone barely fit, so the cap stops there and the frame scrolls instead.
+        val cap = maxOf(maxHeight - 24.dp, 400.dp)
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
                 .padding(12.dp),
             verticalArrangement = Arrangement.Center,
-            content = content,
-        )
+        ) { content(cap) }
     }
 }
 
 /**
- * Sub-view chrome: nav bar under the title, content filling the rest, mini player pinned below.
- * The window fills the frame, so nothing is parked against the status bar. Closing a sub-view
- * returns to the player — closing a window reveals what is behind it.
+ * Sub-view chrome: the window fills the frame above the taskbar. Closing it returns to the player
+ * and takes its taskbar button away — closing a window reveals what is behind it.
  */
 @Composable
 private fun SubView(
     title: String,
     @DrawableRes icon: Int,
-    vm: PlayerViewModel,
     ratingsVm: RatingsViewModel,
-    tabs: List<TabItem>,
-    onBack: () -> Unit,
+    onClose: () -> Unit,
     onMinimize: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val np by vm.nowPlaying.collectAsState()
-    val playbackRequested by vm.playbackRequested.collectAsState()
     val rating by ratingsVm.vote.collectAsState()
-    val vote = rating.currentVote?.choice ?: VoteChoice.NONE
-
-    LaunchedEffect(np.artist, np.title) { ratingsVm.refreshVote() }
-
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-        Win98Window(
-            title = title,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            icon = icon,
-            onMinimize = onMinimize,
-            onClose = onBack,
-            menuBar = { TabBar(tabs) },
-        ) {
-            content()
-        }
-        Spacer(Modifier.height(8.dp))
-        MiniPlayer(
-            np = np,
-            playbackRequested = playbackRequested,
-            currentVote = vote,
-            voteLoading = rating.loading,
-            onToggle = { vm.toggle() },
-            onLike = { ratingsVm.toggle(VoteChoice.LIKE) },
-            onDislike = { ratingsVm.toggle(VoteChoice.DISLIKE) },
-            onOpen = onBack,
-        )
+    Win98Window(
+        title = title,
+        modifier = Modifier.fillMaxSize().padding(12.dp),
+        icon = icon,
+        onMinimize = onMinimize,
+        onClose = onClose,
+    ) {
+        content()
     }
 
     rating.message?.let { message ->
         Win98Dialog(
-            title = "Track vote",
+            title = stringResource(R.string.window_track_vote),
             icon = R.drawable.ic_win_rankings,
             onDismiss = ratingsVm::clearVoteMessage,
-            buttons = { Win98Button("OK", onClick = ratingsVm::clearVoteMessage) },
+            buttons = { Win98Button(stringResource(R.string.ok), onClick = ratingsVm::clearVoteMessage) },
         ) {
             Text(message, color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp)
         }
     }
+}
+
+/** Taskbar label and icon for a sub-view: short, since two buttons share the bar with Start and the tray. */
+private fun taskLabel(screen: Screen): Pair<Int, Int> = when (screen) {
+    Screen.History -> R.string.menu_history to R.drawable.ic_win_history
+    Screen.Rankings -> R.string.menu_rankings to R.drawable.ic_win_rankings
+    Screen.MyVotes -> R.string.menu_my_votes to R.drawable.ic_win_rankings
+    Screen.Schedule -> R.string.menu_schedule to R.drawable.ic_win_schedule
+    Screen.Options -> R.string.menu_options to R.drawable.ic_win_settings
+    Screen.Chat -> R.string.menu_chat to R.drawable.ic_win_chat
+    Screen.Account -> R.string.menu_account to R.drawable.ic_win_account
+    Screen.Contact -> R.string.menu_contact to R.drawable.ic_win_contact
+    Screen.About -> R.string.menu_about to R.drawable.ic_win_about
+    Screen.Player -> R.string.menu_player to R.drawable.ic_win_player
 }

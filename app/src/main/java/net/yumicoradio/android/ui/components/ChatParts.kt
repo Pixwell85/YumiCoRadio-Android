@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -95,7 +96,8 @@ private val chatTimeFormat = java.text.SimpleDateFormat("HH:mm", java.util.Local
 // The user-list role badge colours, taken straight from the website (`js/yumiChat-v2.js`).
 private val AdminRed = Color(0xFFFF0000)
 private val BotGreen = Color(0xFF2E8B57)
-private val VoiceBlue = Color(0xFF0000CC)
+private val ModeratorBlue = Color(0xFF0000CC)
+private val ReservedMagenta = Color(0xFFD000D0)
 
 /** Server-voiced types that render as a notice rather than as somebody speaking. */
 private val NOTICE_TYPES = setOf("info", "error", "poll")
@@ -137,29 +139,31 @@ fun ChatToolbar(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().background(Win98.Face).raised().padding(3.dp),
+        // Slides like the channel bar below it: on a narrow screen the last buttons were cut off.
+        modifier.fillMaxWidth().background(Win98.Face).raised().padding(3.dp)
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ToolbarButton(R.drawable.ic_chat_connect, "Connect", canConnect, onConnect)
-        ToolbarButton(R.drawable.ic_chat_disconnect, "Disconnect", canDisconnect, onDisconnect)
+        ToolbarButton(R.drawable.ic_chat_connect, stringResource(R.string.tb_connect), canConnect, onConnect)
+        ToolbarButton(R.drawable.ic_chat_disconnect, stringResource(R.string.tb_disconnect), canDisconnect, onDisconnect)
         ToolbarSeparator()
-        ToolbarButton(R.drawable.ic_chat_nickname, "Change nickname", canChangeNickname, onNickname)
-        ToolbarButton(R.drawable.ic_chat_options, "Chat options", true, onOptions)
+        ToolbarButton(R.drawable.ic_chat_nickname, stringResource(R.string.tb_nick), canChangeNickname, onNickname)
+        ToolbarButton(R.drawable.ic_chat_options, stringResource(R.string.tb_options), true, onOptions)
         ToolbarSeparator()
         StatusButton(status, onStatus)
         ToolbarSeparator()
         ToolbarButton(
             R.drawable.ic_chat_users,
-            "Show online users",
+            stringResource(R.string.tb_users),
             enabled = true,
             onClick = onToggleUsers,
             held = usersShown,
             label = "$userCount",
         )
         ToolbarSeparator()
-        ToolbarButton(R.drawable.ic_chat_clear, "Clear chat", true, onClear)
-        ToolbarButton(R.drawable.ic_chat_quota, "Upload quota", true, onQuota)
+        ToolbarButton(R.drawable.ic_chat_clear, stringResource(R.string.tb_clear), true, onClear)
+        ToolbarButton(R.drawable.ic_chat_quota, stringResource(R.string.tb_quota), true, onQuota)
     }
 }
 
@@ -227,9 +231,9 @@ private fun AudioChip(link: MediaLinks.Link, onOpen: (String) -> Unit, fetch: su
 @Composable
 private fun MediaChip(link: MediaLinks.Link, onOpen: (String) -> Unit, tags: AudioTags? = null) {
     val label = when (link.kind) {
-        MediaLinks.Kind.AUDIO -> "♪ audio"
-        MediaLinks.Kind.VIDEO -> "▶ video"
-        else -> "file"
+        MediaLinks.Kind.AUDIO -> stringResource(R.string.media_audio)
+        MediaLinks.Kind.VIDEO -> stringResource(R.string.media_video)
+        else -> stringResource(R.string.media_file)
     }
     val name = link.url.substringAfterLast('/').substringBefore('?')
     Column(
@@ -240,9 +244,9 @@ private fun MediaChip(link: MediaLinks.Link, onOpen: (String) -> Unit, tags: Aud
         // Artist / Title / Album rows sit inside the same box, as the website shows them.
         tags?.let { t ->
             listOfNotNull(
-                t.artist?.let { "Artist" to it },
-                t.title?.let { "Title" to it },
-                t.album?.let { "Album" to it },
+                t.artist?.let { stringResource(R.string.tag_artist) to it },
+                t.title?.let { stringResource(R.string.tag_title) to it },
+                t.album?.let { stringResource(R.string.tag_album) to it },
             ).forEach { (l, v) ->
                 Row(Modifier.padding(top = 1.dp)) {
                     Text("$l ", color = Win98.InkDim, fontFamily = W95FA, fontSize = 10.sp)
@@ -277,9 +281,11 @@ fun UploadProgress(progress: UploadClient.Progress?, modifier: Modifier = Modifi
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 progress?.let {
-                    "Uploading ${(it.fraction * 100).toInt()}% · " +
-                        "${UploadClient.formatSize(it.sent)} / ${UploadClient.formatSize(it.total)}"
-                } ?: "Uploading…",
+                    stringResource(
+                        R.string.uploading_progress, (it.fraction * 100).toInt(),
+                        UploadClient.formatSize(it.sent), UploadClient.formatSize(it.total),
+                    )
+                } ?: stringResource(R.string.uploading),
                 fontSize = 10.sp, fontFamily = W95FA, color = Win98.Ink,
             )
             progress?.let {
@@ -303,7 +309,7 @@ private fun StatusButton(status: ChatStatus, onClick: () -> Unit) {
     ) {
         StatusLed(status)
         Spacer(Modifier.width(4.dp))
-        Text(status.label, color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp)
+        Text(stringResource(status.label), color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp)
     }
 }
 
@@ -380,7 +386,7 @@ fun ChannelBar(
     ) {
         visibleChatChannels(activityEnabled).forEach { channel ->
             TabButton(
-                label = channel.label,
+                label = if (channel == ChatChannel.ACTIVITY) stringResource(R.string.chat_activity) else channel.label,
                 held = channel == active && activePm == null,
                 flashing = channel in unread,
                 onClick = { onPick(channel) },
@@ -473,12 +479,12 @@ fun ChatLine(
                 val nickColor = Color(NickColors.forNick(msg.user, colors).toColorInt())
                 buildAnnotatedString {
                     // The rank glyph the user list shows, now on the line too: a red @ for admins, a
-                    // blue @ for moderators, green + for bots, and blue + for voiced nicks.
+                    // blue @ for moderators, green + for bots, and magenta + for reserved nicks.
                     when (badge) {
                         UserRoster.Badge.ADMIN -> withStyle(SpanStyle(color = AdminRed, fontWeight = FontWeight.Bold)) { append("@") }
-                        UserRoster.Badge.MODERATOR -> withStyle(SpanStyle(color = VoiceBlue, fontWeight = FontWeight.Bold)) { append("@") }
+                        UserRoster.Badge.MODERATOR -> withStyle(SpanStyle(color = ModeratorBlue, fontWeight = FontWeight.Bold)) { append("@") }
                         UserRoster.Badge.BOT -> withStyle(SpanStyle(color = BotGreen, fontWeight = FontWeight.Bold)) { append("+") }
-                        UserRoster.Badge.VOICE -> withStyle(SpanStyle(color = VoiceBlue, fontWeight = FontWeight.Bold)) { append("+") }
+                        UserRoster.Badge.VOICE -> withStyle(SpanStyle(color = ReservedMagenta, fontWeight = FontWeight.Bold)) { append("+") }
                         UserRoster.Badge.NONE -> {}
                     }
                     withStyle(SpanStyle(color = nickColor, fontWeight = FontWeight.Bold)) {
@@ -720,13 +726,13 @@ fun UserListPanel(
         modifier.fillMaxWidth().background(Win98.Sunken).sunkenDeep().padding(4.dp),
     ) {
         Text(
-            "Online - ${users.size}",
+            stringResource(R.string.users_online, users.size),
             color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp * scale,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(2.dp))
         if (users.isEmpty()) {
-            Text("(nobody)", color = Win98.InkDim, fontFamily = W95FA, fontSize = 11.sp * scale)
+            Text(stringResource(R.string.users_nobody), color = Win98.InkDim, fontFamily = W95FA, fontSize = 11.sp * scale)
         } else {
             // Admins, moderators, bots, voice, then the rest - the site's own order.
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
@@ -745,13 +751,13 @@ fun UserListPanel(
                         StatusLed(ChatStatus.fromWire(user.status))
                         Spacer(Modifier.width(5.dp))
                         // The badge and its colour follow the website exactly: a red @ for admins, a
-                        // blue @ for moderators, green + for bridge bots, and blue + for voiced nicks.
+                        // blue @ for moderators, green + for bridge bots, and magenta + for reserved nicks.
                         // from the user's own pick - except a bot, which the site paints green too.
                         when (UserRoster.badge(user)) {
                             UserRoster.Badge.ADMIN -> RolePrefix("@", AdminRed)
-                            UserRoster.Badge.MODERATOR -> RolePrefix("@", VoiceBlue)
+                            UserRoster.Badge.MODERATOR -> RolePrefix("@", ModeratorBlue)
                             UserRoster.Badge.BOT -> RolePrefix("+", BotGreen)
-                            UserRoster.Badge.VOICE -> RolePrefix("+", VoiceBlue)
+                            UserRoster.Badge.VOICE -> RolePrefix("+", ReservedMagenta)
                             UserRoster.Badge.NONE -> {}
                         }
                         Text(
@@ -816,7 +822,7 @@ fun ChatInput(
         ) {
             AsyncImage(
                 model = "file:///android_asset/emotes/Emojis_32x32_327.png",
-                contentDescription = "Emotes",
+                contentDescription = stringResource(R.string.emotes),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -828,7 +834,7 @@ fun ChatInput(
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_chat_upload),
-                contentDescription = "Attach a file",
+                contentDescription = stringResource(R.string.attach),
                 modifier = Modifier.size(20.dp).alpha(if (uploadsEnabled) 1f else 0.35f),
             )
         }
@@ -838,7 +844,7 @@ fun ChatInput(
                 .padding(horizontal = 10.dp, vertical = 8.dp)
                 .alpha(if (enabled) 1f else 0.35f),
         ) {
-            Text("Send", color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp)
+            Text(stringResource(R.string.send), color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp)
         }
     }
 }

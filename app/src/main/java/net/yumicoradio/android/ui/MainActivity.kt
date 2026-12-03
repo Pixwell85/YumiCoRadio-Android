@@ -3,6 +3,9 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -33,13 +36,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent?.getBooleanExtra(EXTRA_OPEN_CHAT, false) == true) openChatSignal.value++
-        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) openPlayerSignal.value++
+        // The launch intent outlives a rotation or a font-size change: only a fresh start may act on it.
+        if (savedInstanceState == null) {
+            if (intent?.getBooleanExtra(EXTRA_OPEN_CHAT, false) == true) openChatSignal.value++
+            if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) openPlayerSignal.value++
+        }
         setContent {
             // The view model is hoisted above the theme: the theme is one of the things it holds.
             val vm: PlayerViewModel = viewModel()
             val dark by vm.darkMode.collectAsState()
-            Win98Theme(dark = dark) {
+            val desktop by vm.desktopBackground.collectAsState()
+            Win98Theme(dark = dark, desktop = desktop) {
                 LaunchedEffect(Unit) { vm.bind() }
                 var showSleep by remember { mutableStateOf(false) }
 
@@ -96,14 +103,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SleepDialog(onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     Win98Dialog(
-        title = "Sleep timer",
+        title = stringResource(R.string.sleep_title),
         onDismiss = onDismiss,
-        buttons = { Win98Button("Cancel", onClick = onDismiss) },
+        buttons = { Win98Button(stringResource(R.string.cancel), onClick = onDismiss) },
     ) {
         listOf(15, 30, 45, 60).forEach { m ->
-            SleepChoice("$m minutes") { onPick(m) }
+            SleepChoice(pluralStringResource(R.plurals.sleep_minutes, m, m)) { onPick(m) }
         }
-        SleepChoice("Off") { onPick(0) }
+        SleepChoice(stringResource(R.string.sleep_off)) { onPick(0) }
     }
 }
 

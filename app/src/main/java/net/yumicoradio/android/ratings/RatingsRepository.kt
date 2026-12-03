@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ratings
 
+import net.yumicoradio.android.util.AppText
+import net.yumicoradio.android.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +50,18 @@ class RatingsRepository(
             .also { vote -> _state.update { it.copy(currentVote = vote) } }
     }
 
+    suspend fun changeExistingVote(trackId: String, choice: VoteChoice): Result<ExistingVote> = runCatching {
+        api.putExistingVote(trackId, choice, accounts.bearerToken(), voterTokens.loadOrCreate())
+    }.onSuccess { changed ->
+        // The player's hearts show this same ballot when the edited song is on air this week.
+        _state.update { snapshot ->
+            val current = snapshot.currentVote
+            if (current?.track?.trackId == trackId && current.ballot.weekKey == changed.ballot.weekKey) {
+                snapshot.copy(currentVote = current.copy(choice = changed.choice))
+            } else snapshot
+        }
+    }
+
     suspend fun rankings(tab: RankingTab, type: RankingPeriodType, anchor: String, page: Int): Result<RankingPage> =
         runCatching {
             api.rankings(tab, type, anchor, page, timezone(), accounts.bearerToken(), voterTokens.loadOrCreate())
@@ -76,7 +90,7 @@ class RatingsRepository(
     private suspend fun <T> operation(block: suspend () -> T): Result<T> {
         _state.update { it.copy(loading = true, message = null) }
         return runCatching { block() }
-            .onFailure { error -> _state.update { it.copy(message = error.message ?: "Ratings request failed") } }
+            .onFailure { error -> _state.update { it.copy(message = error.message ?: AppText.get(R.string.raterr_default, "Ratings request failed")) } }
             .also { _state.update { snapshot -> snapshot.copy(loading = false) } }
     }
 

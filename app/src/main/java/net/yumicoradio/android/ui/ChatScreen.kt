@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,6 +30,7 @@ import net.yumicoradio.android.chat.ChatStatus
 import net.yumicoradio.android.ui.components.StatusLed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -190,7 +193,7 @@ private fun ColumnScope.ChatContentBody(
 
     // Which conversation the next pick belongs to: a nickname for a PM, null for the channel.
     // Held outside the launcher because the result arrives long after the button was pressed.
-    var uploadTarget by remember { mutableStateOf<String?>(null) }
+    var uploadTarget by rememberSaveable { mutableStateOf<String?>(null) }
 
     // The system picker grants access to the one file chosen, so the app needs no storage
     // permission of its own.
@@ -215,7 +218,7 @@ private fun ColumnScope.ChatContentBody(
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(AndroidUri.parse(url), "video/*")
                 }
-                context.startActivity(Intent.createChooser(intent, "Open video with"))
+                context.startActivity(Intent.createChooser(intent, context.getString(R.string.chat_open_video_with)))
                 true
             }.getOrDefault(false)
         }
@@ -439,11 +442,11 @@ private fun ColumnScope.ChatContentBody(
         if (messages.isEmpty()) {
             Text(
                 if (state.active == ChatChannel.ACTIVITY) {
-                    "No activity yet…"
+                    stringResource(R.string.chat_empty_activity)
                 } else if (connection == ConnectionState.CONNECTED) {
-                    "Nothing said yet…"
+                    stringResource(R.string.chat_empty)
                 } else {
-                    "Connecting…"
+                    stringResource(R.string.chat_connecting)
                 },
                 fontSize = 12.sp, fontFamily = W95FA, color = Win98.InkDim,
                 modifier = Modifier.padding(8.dp),
@@ -480,7 +483,10 @@ private fun ColumnScope.ChatContentBody(
     Spacer(Modifier.height(4.dp))
 
     Text(
-        "${users.size} online · ${state.active.label}",
+        stringResource(
+            R.string.chat_online_in, users.size,
+            if (state.active == ChatChannel.ACTIVITY) stringResource(R.string.chat_activity) else state.active.label,
+        ),
         fontSize = 10.sp, fontFamily = W95FA, color = Win98.Ink,
     )
     Spacer(Modifier.height(6.dp))
@@ -599,9 +605,9 @@ private fun ColumnScope.ChatContentBody(
             NickDialog(
                 initial = ns.nickname,
                 error = when (ns.reason) {
-                    "taken" -> "That nickname is already in use."
-                    "invalid" -> "That nickname is not allowed."
-                    else -> "The server refused that nickname."
+                    "taken" -> stringResource(R.string.nick_taken)
+                    "invalid" -> stringResource(R.string.nick_invalid)
+                    else -> stringResource(R.string.nick_refused)
                 },
                 onCancel = { askNick = false; vm.cancelNickPrompt() },
                 onJoin = { vm.join(it) },
@@ -627,37 +633,37 @@ private fun ColumnScope.ChatContentBody(
 
     if (showQuota) {
         Win98Dialog(
-            title = "Upload quota",
+            title = stringResource(R.string.quota_title),
             onDismiss = { showQuota = false },
-            buttons = { Win98Button("OK") { showQuota = false } },
+            buttons = { Win98Button(stringResource(R.string.ok)) { showQuota = false } },
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 QuotaPie(usedBytes = quota.used, totalBytes = quota.limit)
             }
             Spacer(Modifier.height(8.dp))
-            QuotaRow("Used", quota.format(quota.used), swatch = Color(0xFF0000CC))
-            QuotaRow("Free", quota.format(quota.remaining), swatch = Color(0xFFFF00FF))
-            QuotaRow("Total", quota.format(quota.limit))
-            quota.resetLabel()?.let { QuotaRow("Resets", it) }
+            QuotaRow(stringResource(R.string.quota_used), quota.format(quota.used), swatch = Color(0xFF0000CC))
+            QuotaRow(stringResource(R.string.quota_free), quota.format(quota.remaining), swatch = Color(0xFFFF00FF))
+            QuotaRow(stringResource(R.string.quota_total), quota.format(quota.limit))
+            quota.resetLabel()?.let { QuotaRow(stringResource(R.string.quota_resets), it) }
             if (!uploadsEnabled) {
                 Spacer(Modifier.height(8.dp))
-                DialogText("Uploads are currently disabled on the server.")
+                DialogText(stringResource(R.string.quota_disabled))
             }
         }
     }
 
     if (showClearConfirm) {
         Win98Dialog(
-            title = "Clear chat",
+            title = stringResource(R.string.clear_title),
             onDismiss = { showClearConfirm = false },
             buttons = {
-                Win98Button("Cancel") { showClearConfirm = false }
-                Win98Button("Clear") { vm.clearPublicHistory(); showClearConfirm = false }
+                Win98Button(stringResource(R.string.cancel)) { showClearConfirm = false }
+                Win98Button(stringResource(R.string.clear_button)) { vm.clearPublicHistory(); showClearConfirm = false }
             },
         ) {
-            DialogText("Clear all public chat messages and Activity history?")
+            DialogText(stringResource(R.string.clear_text))
             Spacer(Modifier.height(4.dp))
-            DialogText("This only clears your view - nothing is deleted for anyone else.", color = Win98.InkDim)
+            DialogText(stringResource(R.string.clear_note), color = Win98.InkDim)
         }
     }
 
@@ -735,25 +741,25 @@ private fun ColumnScope.ChatContentBody(
     // Render after the PM window so a blocked PM upload cannot hide this explanation behind it.
     if (showUploadAccountRequired) {
         Win98Dialog(
-            title = "Account required",
+            title = stringResource(R.string.upload_account_title),
             onDismiss = { showUploadAccountRequired = false },
             buttons = {
-                Win98Button("Cancel") { showUploadAccountRequired = false }
-                Win98Button("Open My Account") {
+                Win98Button(stringResource(R.string.cancel)) { showUploadAccountRequired = false }
+                Win98Button(stringResource(R.string.upload_account_open)) {
                     showUploadAccountRequired = false
                     onOpenAccount()
                 }
             },
         ) {
-            DialogText("Sign in to a Yumi Co. Radio account to upload files in Live Chat.")
+            DialogText(stringResource(R.string.upload_account_text))
         }
     }
 
     notice?.let { text ->
         Win98Dialog(
-            title = "Chat",
+            title = stringResource(R.string.chat_notice_title),
             onDismiss = { vm.clearNotice() },
-            buttons = { Win98Button("OK") { vm.clearNotice() } },
+            buttons = { Win98Button(stringResource(R.string.ok)) { vm.clearNotice() } },
         ) {
             DialogText(text)
         }
@@ -773,50 +779,54 @@ private fun ModerationDialog(
     onDismiss: () -> Unit,
 ) {
     var pending by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-    Win98Dialog(title = "Moderate ${target.nickname}", onDismiss = onDismiss) {
-        DialogText("Choose an action for ${target.nickname}.")
+    val purgeConfirm = stringResource(R.string.mod_purge_confirm)
+    val disableChatConfirm = stringResource(R.string.mod_disable_chat_confirm)
+    val enableChatConfirm = stringResource(R.string.mod_enable_chat_confirm)
+    val removesText = stringResource(R.string.mod_removes_messages, target.nickname)
+    Win98Dialog(title = stringResource(R.string.mod_title, target.nickname), onDismiss = onDismiss) {
+        DialogText(stringResource(R.string.mod_choose, target.nickname))
         Spacer(Modifier.height(6.dp))
         actions.forEach { action ->
-            Win98Button(action.label, modifier = Modifier.fillMaxWidth()) {
+            Win98Button(stringResource(action.label), modifier = Modifier.fillMaxWidth()) {
                 if (action in setOf(
                         ModerationAction.KICK_DELETE,
                         ModerationAction.BAN_PERMANENT_DELETE,
                         ModerationAction.BAN_24H_DELETE,
                     )
-                ) pending = "This removes only ${target.nickname}'s public messages." to { onAction(action) }
+                ) pending = removesText to { onAction(action) }
                 else onAction(action)
             }
             Spacer(Modifier.height(4.dp))
         }
         Spacer(Modifier.height(2.dp))
         Win98Button(
-            if (uploadsEnabled) "Disable uploads" else "Enable uploads",
+            stringResource(if (uploadsEnabled) R.string.mod_disable_uploads else R.string.mod_enable_uploads),
             modifier = Modifier.fillMaxWidth(),
             onClick = onToggleUploads,
         )
         Spacer(Modifier.height(4.dp))
-        Win98Button("Purge all uploaded files", modifier = Modifier.fillMaxWidth()) {
-            pending = "Delete every uploaded file for everyone? This cannot be undone." to onPurgeUploads
+        Win98Button(stringResource(R.string.mod_purge), modifier = Modifier.fillMaxWidth()) {
+            pending = purgeConfirm to onPurgeUploads
         }
         Spacer(Modifier.height(4.dp))
         Win98Button(
-            if (chatEnabled) "Disable Live Chat" else "Enable Live Chat",
+            stringResource(if (chatEnabled) R.string.mod_disable_chat else R.string.mod_enable_chat),
             modifier = Modifier.fillMaxWidth(),
         ) {
             pending = if (chatEnabled) {
-                "Disconnect listeners while administrators and moderators remain connected?" to onToggleChat
+                disableChatConfirm to onToggleChat
             } else {
-                "Re-enable Live Chat for everyone?" to onToggleChat
+                enableChatConfirm to onToggleChat
             }
         }
     }
     pending?.let { (message, action) ->
         Win98Dialog(
-            title = "Confirm moderation action",
+            title = stringResource(R.string.mod_confirm_title),
             onDismiss = { pending = null },
             buttons = {
-                Win98Button("Cancel") { pending = null }
-                Win98Button("OK") { pending = null; action() }
+                Win98Button(stringResource(R.string.cancel)) { pending = null }
+                Win98Button(stringResource(R.string.ok)) { pending = null; action() }
             },
         ) { DialogText(message) }
     }
@@ -869,11 +879,11 @@ private fun NickDialog(
     // tap all cancel. While a modal is up the whole app is blocked, so a prompt with no way out is
     // a trap — cancelling simply leaves the chat unjoined.
     Win98Dialog(
-        title = "Choose a nickname",
+        title = stringResource(R.string.nick_choose),
         onDismiss = onCancel,
         buttons = {
-            onCancel?.let { Win98Button("Cancel", onClick = it) }
-            Win98Button("Join", enabled = value.isNotBlank()) {
+            onCancel?.let { Win98Button(stringResource(R.string.cancel), onClick = it) }
+            Win98Button(stringResource(R.string.nick_join), enabled = value.isNotBlank()) {
                 if (value.isNotBlank()) onJoin(value.trim())
             }
         },
@@ -902,16 +912,16 @@ private fun PasswordDialog(
     // Named `keep`, not `remember`, so it does not shadow the Compose `remember` function.
     var keep by remember { mutableStateOf(rememberInitial) }
     Win98Dialog(
-        title = "\"$nickname\" is reserved",
+        title = stringResource(R.string.nick_reserved_title, nickname),
         onDismiss = onCancel,
         buttons = {
-            Win98Button("Cancel", onClick = onCancel)
-            Win98Button("Join", enabled = value.isNotBlank()) {
+            Win98Button(stringResource(R.string.cancel), onClick = onCancel)
+            Win98Button(stringResource(R.string.nick_join), enabled = value.isNotBlank()) {
                 if (value.isNotBlank()) onSubmit(value, keep)
             }
         },
     ) {
-        DialogText("Enter its password.")
+        DialogText(stringResource(R.string.nick_enter_password))
         Spacer(Modifier.height(8.dp))
         DialogField(
             value = value,
@@ -922,9 +932,9 @@ private fun PasswordDialog(
         Spacer(Modifier.height(6.dp))
         Win98Checkbox(
             checked = keep,
-            label = "Remember password",
+            label = stringResource(R.string.nick_remember),
             onToggle = { keep = it },
-            description = "Stored encrypted on this device. Anyone who can unlock your phone could then connect as you.",
+            description = stringResource(R.string.nick_remember_text),
         )
     }
 }
@@ -942,6 +952,7 @@ private fun SetPasswordDialog(
     onSubmit: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
+    val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
@@ -949,24 +960,24 @@ private fun SetPasswordDialog(
     fun attempt() {
         when (ReservePassword.validate(password, confirm)) {
             ReservePassword.Error.TOO_SHORT ->
-                localError = "At least ${ReservePassword.MIN_LENGTH} characters."
+                localError = context.getString(R.string.pw_min, ReservePassword.MIN_LENGTH)
             ReservePassword.Error.TOO_LONG ->
-                localError = "At most ${ReservePassword.MAX_LENGTH} characters."
+                localError = context.getString(R.string.pw_max, ReservePassword.MAX_LENGTH)
             ReservePassword.Error.MISMATCH ->
-                localError = "The two passwords do not match."
+                localError = context.getString(R.string.pw_mismatch)
             null -> { localError = null; onSubmit(password) }
         }
     }
 
     Win98Dialog(
-        title = "\"$slot\" is being reserved for you",
+        title = stringResource(R.string.reserve_title, slot),
         onDismiss = onCancel,
         buttons = {
-            Win98Button("Cancel", onClick = onCancel)
-            Win98Button("OK", enabled = password.isNotBlank() && confirm.isNotBlank()) { attempt() }
+            Win98Button(stringResource(R.string.cancel), onClick = onCancel)
+            Win98Button(stringResource(R.string.ok), enabled = password.isNotBlank() && confirm.isNotBlank()) { attempt() }
         },
     ) {
-        DialogText("Choose a password. You will be asked for it each time you connect as \"$slot\".")
+        DialogText(stringResource(R.string.reserve_text, slot))
         Spacer(Modifier.height(8.dp))
         DialogField(value = password, onValue = { password = it }, mask = true, onSubmit = ::attempt)
         Spacer(Modifier.height(6.dp))
@@ -1030,9 +1041,9 @@ private fun StatusMenu(
     onDismiss: () -> Unit,
 ) {
     Win98Dialog(
-        title = "Status",
+        title = stringResource(R.string.status_title),
         onDismiss = onDismiss,
-        buttons = { Win98Button("Cancel", onClick = onDismiss) },
+        buttons = { Win98Button(stringResource(R.string.cancel), onClick = onDismiss) },
     ) {
         ChatStatus.entries.forEach { s ->
             Row(
@@ -1044,7 +1055,7 @@ private fun StatusMenu(
                 StatusLed(s, size = 10.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    s.label,
+                    stringResource(s.label),
                     fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.Ink,
                     fontWeight = if (s == current) FontWeight.Bold else FontWeight.Normal,
                 )
@@ -1056,7 +1067,7 @@ private fun StatusMenu(
         }
         if (onStaffTools != null) {
             Spacer(Modifier.height(6.dp))
-            Win98Button("Moderation tools", modifier = Modifier.fillMaxWidth(), onClick = onStaffTools)
+            Win98Button(stringResource(R.string.mod_tools), modifier = Modifier.fillMaxWidth(), onClick = onStaffTools)
         }
     }
 }
@@ -1071,30 +1082,33 @@ private fun StaffToolsDialog(
     onDismiss: () -> Unit,
 ) {
     var pending by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    val purgeConfirm = stringResource(R.string.mod_purge_confirm)
+    val disableChatConfirm = stringResource(R.string.mod_disable_chat_confirm)
+    val enableChatConfirm = stringResource(R.string.mod_enable_chat_confirm)
     Win98Dialog(
-        title = "Moderation tools",
+        title = stringResource(R.string.mod_tools),
         onDismiss = onDismiss,
-        buttons = { Win98Button("Close", onClick = onDismiss) },
+        buttons = { Win98Button(stringResource(R.string.close), onClick = onDismiss) },
     ) {
-        Win98Button(if (uploadsEnabled) "Disable uploads" else "Enable uploads", modifier = Modifier.fillMaxWidth(), onClick = onToggleUploads)
+        Win98Button(stringResource(if (uploadsEnabled) R.string.mod_disable_uploads else R.string.mod_enable_uploads), modifier = Modifier.fillMaxWidth(), onClick = onToggleUploads)
         Spacer(Modifier.height(5.dp))
-        Win98Button("Purge all uploaded files", modifier = Modifier.fillMaxWidth()) {
-            pending = "Delete every uploaded file for everyone? This cannot be undone." to onPurgeUploads
+        Win98Button(stringResource(R.string.mod_purge), modifier = Modifier.fillMaxWidth()) {
+            pending = purgeConfirm to onPurgeUploads
         }
         Spacer(Modifier.height(5.dp))
-        Win98Button(if (chatEnabled) "Disable Live Chat" else "Enable Live Chat", modifier = Modifier.fillMaxWidth()) {
+        Win98Button(stringResource(if (chatEnabled) R.string.mod_disable_chat else R.string.mod_enable_chat), modifier = Modifier.fillMaxWidth()) {
             pending = if (chatEnabled) {
-                "Disconnect listeners while administrators and moderators remain connected?" to onToggleChat
-            } else "Re-enable Live Chat for everyone?" to onToggleChat
+                disableChatConfirm to onToggleChat
+            } else enableChatConfirm to onToggleChat
         }
     }
     pending?.let { (message, action) ->
         Win98Dialog(
-            title = "Confirm moderation action",
+            title = stringResource(R.string.mod_confirm_title),
             onDismiss = { pending = null },
             buttons = {
-                Win98Button("Cancel") { pending = null }
-                Win98Button("OK") { pending = null; action() }
+                Win98Button(stringResource(R.string.cancel)) { pending = null }
+                Win98Button(stringResource(R.string.ok)) { pending = null; action() }
             },
         ) { DialogText(message) }
     }

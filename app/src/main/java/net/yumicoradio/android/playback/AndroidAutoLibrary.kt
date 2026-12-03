@@ -31,8 +31,9 @@ internal fun androidAutoChildren(parentId: String, remembered: StreamQuality): L
         else -> emptyList()
     }
 
+/** An id that names no stream (another controller's own item) keeps the remembered quality. */
 internal fun androidAutoQualityFor(mediaId: String?, remembered: StreamQuality): StreamQuality =
-    if (mediaId == AndroidAutoLibrary.LIVE) remembered else StreamQuality.fromMediaId(mediaId)
+    StreamQuality.entries.firstOrNull { it.mediaId == mediaId } ?: remembered
 
 /** Keep the car's Play control available without starting audio on connection. */
 internal fun shouldPrepareCarSession(

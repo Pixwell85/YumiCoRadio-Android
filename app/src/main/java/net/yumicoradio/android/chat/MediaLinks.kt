@@ -30,12 +30,15 @@ object MediaLinks {
     }
 
     data class Link(val url: String, val kind: Kind, val platform: Platform? = null) {
-        /** Uploads come from the chat server's own uploads directory. */
-        val isUpload: Boolean get() = "/chat/uploads/" in url
+        /** Uploads come from the chat server's own uploads directory, never from another host. */
+        val isUpload: Boolean get() = runCatching { java.net.URI(url) }.getOrNull()
+            ?.let { it.host?.lowercase() == UPLOAD_HOST && it.path?.startsWith("/chat/uploads/") == true } == true
     }
 
     /** A URL's character range inside a piece of text, with trailing punctuation already trimmed. */
     data class Span(val start: Int, val end: Int, val url: String)
+
+    private const val UPLOAD_HOST = "s1.yumicoradio.net"
 
     private val URL = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 

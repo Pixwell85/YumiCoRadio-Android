@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
@@ -125,7 +126,7 @@ fun PmWindow(
         AdjustResizeForKeyboard()
         Box(Modifier.fillMaxSize().imePadding().padding(12.dp), contentAlignment = Alignment.Center) {
             Win98Window(
-                title = "Private - $nickname",
+                title = stringResource(R.string.pm_title, nickname),
                 modifier = Modifier.fillMaxWidth().fillMaxHeight(0.85f),
                 icon = R.drawable.ic_win_chat,
                 onMinimize = onMinimise,
@@ -137,7 +138,7 @@ fun PmWindow(
                 ) {
                     if (messages.isEmpty()) {
                         Text(
-                            "Say something to $nickname…",
+                            stringResource(R.string.pm_hint, nickname),
                             fontSize = 12.sp, fontFamily = W95FA, color = Win98.InkDim,
                             modifier = Modifier.padding(8.dp),
                         )

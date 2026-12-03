@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification small icon: the star from the Yumi Co. Radio wordmark.
+<!-- Notification small icon: the station's star as in its logo, an outline tilted 14 degrees left
+     with rounded points, drawn by stroke so the joins round off.
 
-     Android tints a small icon a single colour and discards everything but its alpha, so this has
-     to be a solid silhouette — a colour or a stroke here would come out as a white blob. Drawn on
+     Android tints a small icon a single colour and keeps only its alpha, so this is one white
+     stroke and nothing else: a second colour (the logo's rainbow, its black rim) would merge into
+     the same tint. Drawn on
      the 24dp notification canvas rather than reusing the 108dp launcher layer, whose star sits
      inside a launcher safe zone and would render small and lost in the status bar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -11,6 +13,8 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,1.5 L14.47,8.6 L21.99,8.76 L15.99,13.3 L18.17,20.49 L12,16.2 L5.83,20.49 L8.01,13.3 L2.01,8.76 L9.53,8.6 Z" />
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineJoin="round"
+        android:pathData="M10.52,3.47 L14.39,8.03 L20.33,7.43 L17.19,12.51 L19.59,17.99 L13.79,16.57 L9.33,20.54 L8.88,14.58 L3.72,11.57 L9.25,9.31 Z" />
 </vector>

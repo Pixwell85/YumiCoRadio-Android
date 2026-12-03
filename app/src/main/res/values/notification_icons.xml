@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Media3 draws the player notification's small icon from this name; pointing it at the
+         station's star makes the radio and the chat notifications wear the same mark. -->
+    <drawable name="media3_notification_small_icon">@drawable/ic_notify_star</drawable>
+</resources>

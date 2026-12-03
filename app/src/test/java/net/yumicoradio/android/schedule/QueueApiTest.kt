@@ -3,8 +3,10 @@
 
 package net.yumicoradio.android.schedule
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import kotlin.test.assertTrue
@@ -20,16 +22,28 @@ class QueueApiTest {
 
     @Test
     fun `the live queue proxy returns upcoming entries`() = runBlocking {
-        val api = QueueApi(OkHttpClient())
-        val entries = api.fetch()
+        val http = OkHttpClient()
+        val api = QueueApi(http)
+
+        // A live endpoint can miss one answer (a dropped connection, the queue rebuilding between two
+        // tracks), so a single miss is retried; a real regression fails every attempt.
+        var entries = api.fetch()
+        var attempts = 1
+        while (attempts < ATTEMPTS && !usable(entries)) {
+            delay(RETRY_DELAY_MS)
+            entries = api.fetch()
+            attempts++
+        }
 
         assumeTrue("no network in this environment", entries.isNotEmpty() || hasNetwork())
 
-        assertTrue(entries.isNotEmpty(), "the queue proxy returned nothing")
+        // QueueApi swallows every error and returns an empty list, so on failure say what the server did.
+        val why = if (usable(entries)) "" else " after $attempts attempts; the server answered: ${probe(http)}"
+        assertTrue(entries.isNotEmpty(), "the queue proxy returned nothing$why")
         val now = System.currentTimeMillis() / 1000
         assertTrue(
             entries.any { it.startedAt > now },
-            "the queue holds no future entries; schedule would show nothing coming up",
+            "the queue holds no future entries; schedule would show nothing coming up$why",
         )
         assertTrue(
             entries.any { it.duration > 0 },
@@ -37,8 +51,24 @@ class QueueApiTest {
         )
     }
 
+    private fun usable(entries: List<ScheduleEntry>): Boolean {
+        val now = System.currentTimeMillis() / 1000
+        return entries.any { it.startedAt > now } && entries.any { it.duration > 0 }
+    }
+
+    /** One raw request, only to describe a failure: status and the start of the body. */
+    private fun probe(http: OkHttpClient): String = runCatching {
+        val request = Request.Builder().url("https://yumicoradio.net/queue-api/public-queue.php?t=${System.currentTimeMillis()}").build()
+        http.newCall(request).execute().use { "HTTP ${it.code} ${it.body?.string().orEmpty().take(160)}" }
+    }.getOrElse { "no answer (${it::class.simpleName}: ${it.message})" }
+
     private fun hasNetwork(): Boolean = runCatching {
         java.net.InetAddress.getByName("yumicoradio.net")
         true
     }.getOrDefault(false)
+
+    private companion object {
+        const val ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 2_000L
+    }
 }

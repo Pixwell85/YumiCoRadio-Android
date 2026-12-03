@@ -19,21 +19,22 @@ class RankingPresentationTest {
     fun `daily countdown ends at the next local midnight`() {
         val now = localTime(2026, Calendar.SEPTEMBER, 16, 22, 30, 15)
 
-        assertEquals("Daily reset in 01:29:45", rankingResetLabel(RankingPeriodType.DAY, now, paris))
+        assertEquals(ResetCountdown(0, "01:29:45"), rankingResetCountdown(RankingPeriodType.DAY, now, paris))
     }
 
     @Test
     fun `weekly countdown ends at the next local Monday`() {
         val now = localTime(2026, Calendar.SEPTEMBER, 16, 22, 30, 15)
 
-        assertEquals("Weekly reset in 4d 01:29:45", rankingResetLabel(RankingPeriodType.WEEK, now, paris))
+        assertEquals(ResetCountdown(4, "01:29:45"), rankingResetCountdown(RankingPeriodType.WEEK, now, paris))
+        assertEquals(R.string.rankings_reset_weekly, rankingResetPrefix(RankingPeriodType.WEEK))
     }
 
     @Test
     fun `monthly countdown ends at the first day of the next month`() {
         val now = localTime(2026, Calendar.SEPTEMBER, 30, 23, 59, 58)
 
-        assertEquals("Monthly reset in 00:00:02", rankingResetLabel(RankingPeriodType.MONTH, now, paris))
+        assertEquals(ResetCountdown(0, "00:00:02"), rankingResetCountdown(RankingPeriodType.MONTH, now, paris))
     }
 
     @Test

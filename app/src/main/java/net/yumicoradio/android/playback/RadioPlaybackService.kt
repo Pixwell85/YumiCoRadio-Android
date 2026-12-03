@@ -40,8 +40,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import net.yumicoradio.android.YumiApp
 import net.yumicoradio.android.data.PrefsStore
 import net.yumicoradio.android.metadata.MetadataRepository
@@ -61,6 +61,9 @@ class RadioPlaybackService : MediaLibraryService() {
     private lateinit var prefs: PrefsStore
     private lateinit var livePlayback: LiveStreamPlayback
     private var selectedQuality = StreamQuality.DEFAULT
+    /** Set once a controller picks a quality explicitly, so the late DataStore read never overrides it. */
+    private var qualityChosen = false
+    private lateinit var savedQuality: kotlinx.coroutines.Deferred<StreamQuality>
     private var reconnectAfterSuppression = false
     private val reconnect = ReconnectPolicy()
     private val handler = Handler(Looper.getMainLooper())
@@ -68,8 +71,10 @@ class RadioPlaybackService : MediaLibraryService() {
 
     private val sleep = SleepTimer(nowMs = { android.os.SystemClock.elapsedRealtime() })
     private val sleepScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var sleepTicker: kotlinx.coroutines.Job? = null
     private val metaScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val sleepCommand = SessionCommand(CMD_SLEEP, Bundle.EMPTY)
+    private val sleepStatusCommand = SessionCommand(CMD_SLEEP_STATUS, Bundle.EMPTY)
     private val quitCommand = SessionCommand(CMD_QUIT, Bundle.EMPTY)
     private val likeCommand = SessionCommand(CMD_LIKE, Bundle.EMPTY)
     private val dislikeCommand = SessionCommand(CMD_DISLIKE, Bundle.EMPTY)
@@ -89,9 +94,10 @@ class RadioPlaybackService : MediaLibraryService() {
         val cur = player.currentMediaItem ?: return
         val meta = cur.mediaMetadata.buildUpon()
             .setStation("Yumi Co. Radio")
-            .setTitle(np.title.ifBlank { "Yumi Co. Radio — Live" })
+            .setTitle(np.title.ifBlank { getString(R.string.media_live_title) })
         if (np.artist.isNotBlank()) meta.setArtist(np.artist)
-        if (!np.artworkUrl.isNullOrBlank()) meta.setArtworkUri(Uri.parse(np.artworkUrl))
+        // buildUpon() keeps earlier artwork bytes, which would win over the new URI.
+        if (!np.artworkUrl.isNullOrBlank()) meta.setArtworkData(null, null).setArtworkUri(Uri.parse(np.artworkUrl))
         else meta.setArtworkData(defaultArtwork, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
         val updated = cur.buildUpon().setMediaMetadata(meta.build()).build()
         // Same URI → Media3 updates metadata in place, no re-buffer.
@@ -102,7 +108,9 @@ class RadioPlaybackService : MediaLibraryService() {
     fun startSleep(minutes: Int) {
         if (minutes <= 0) { sleep.cancel(); return }
         sleep.start(minutes * 60_000L) { livePlayback.stop() }
-        sleepScope.launch {
+        // One tick loop at a time: restarting the timer must not leave the previous loop running.
+        sleepTicker?.cancel()
+        sleepTicker = sleepScope.launch {
             while (sleep.isActive) { sleep.tick(); delay(1000) }
         }
     }
@@ -128,7 +136,6 @@ class RadioPlaybackService : MediaLibraryService() {
         // Seed the session before any automotive controller can issue PLAY. onPlaybackResumption is
         // optional for browsers, so relying on it left Android Auto with an empty timeline and it
         // fell back to asking the driver to choose one of three streams on every connection.
-        selectedQuality = runBlocking(Dispatchers.IO) { prefs.quality.first() }
         repo.start()
 
         // A renderers factory whose audio sink carries the level tap. Overriding buildAudioSink is
@@ -164,8 +171,22 @@ class RadioPlaybackService : MediaLibraryService() {
                 /* handleAudioFocus = */ true,
             )
             .setHandleAudioBecomingNoisy(true)   // pause on headset unplug
+            // WAKE_LOCK is declared for this: without it the CPU and Wi-Fi may sleep mid-stream with the screen off.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.setMediaItem(buildStreamItem(selectedQuality))
+        // Read off the main thread's critical path: a blocking read here delays the service start
+        // (ANR risk on a cold DataStore). Controllers that need the saved quality await this first.
+        savedQuality = metaScope.async {
+            val saved = prefs.quality.first()
+            if (!qualityChosen && saved != selectedQuality) {
+                selectedQuality = saved
+                if (player.playbackState == Player.STATE_IDLE && !player.playWhenReady) {
+                    player.setMediaItem(buildStreamItem(saved))
+                }
+            }
+            saved
+        }
 
         livePlayback = LiveStreamPlayback(object : LiveStreamBackend {
             override fun stop() {
@@ -179,6 +200,8 @@ class RadioPlaybackService : MediaLibraryService() {
             }
             override fun replaceStream() {
                 player.setMediaItem(buildStreamItem(selectedQuality), true)
+                // The fresh item carries only the generic title; put the current track back on it.
+                applyNowPlayingMetadata(repo.nowPlaying.value)
             }
             override fun prepare() { player.prepare() }
             override fun play() { player.play() }
@@ -203,6 +226,8 @@ class RadioPlaybackService : MediaLibraryService() {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) attempt = 0
             }
+            // The notification follows the intent to play, so it does not flip to Play while buffering.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = updateMediaControls()
             override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
                 if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
                     reconnectAfterSuppression = true
@@ -282,7 +307,8 @@ class RadioPlaybackService : MediaLibraryService() {
                 player.prepare()
             }
             val commands = base.availableSessionCommands.buildUpon()
-                .add(sleepCommand).add(quitCommand).add(likeCommand).add(dislikeCommand).build()
+                .add(sleepCommand).add(sleepStatusCommand)
+                .add(quitCommand).add(likeCommand).add(dislikeCommand).build()
             return MediaSession.ConnectionResult.accept(commands, base.availablePlayerCommands)
         }
 
@@ -302,7 +328,10 @@ class RadioPlaybackService : MediaLibraryService() {
             }
             if (customCommand.customAction == CMD_SLEEP) {
                 startSleep(args.getInt(KEY_SLEEP_MIN, 0))
-                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                return sleepStatusResult()
+            }
+            if (customCommand.customAction == CMD_SLEEP_STATUS) {
+                return sleepStatusResult()
             }
             if (customCommand.customAction == CMD_LIKE || customCommand.customAction == CMD_DISLIKE) {
                 val choice = if (customCommand.customAction == CMD_LIKE) VoteChoice.LIKE else VoteChoice.DISLIKE
@@ -312,20 +341,38 @@ class RadioPlaybackService : MediaLibraryService() {
             return super.onCustomCommand(session, controller, customCommand, args)
         }
 
+        private fun sleepStatusResult(): ListenableFuture<SessionResult> {
+            val extras = Bundle().apply {
+                putLong(KEY_SLEEP_DEADLINE_MS, sleep.deadlineMs ?: 0L)
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, extras))
+        }
+
         // Resolve a requested media id (from UI or Android Auto) into a playable MediaItem with a URI.
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
-            val resolved = mediaItems.map { requested ->
-                androidAutoQualityFor(requested.mediaId, selectedQuality).let { quality ->
-                    selectedQuality = quality
-                    metaScope.launch { prefs.setQuality(quality) }
-                    buildStreamItem(quality)
+            val future = SettableFuture.create<MutableList<MediaItem>>()
+            metaScope.launch {
+                try {
+                    savedQuality.await()
+                    val resolved = mediaItems.map { requested ->
+                        val quality = androidAutoQualityFor(requested.mediaId, selectedQuality)
+                        if (quality != selectedQuality) {
+                            qualityChosen = true
+                            selectedQuality = quality
+                            launch { prefs.setQuality(quality) }
+                        }
+                        buildStreamItem(quality)
+                    }.toMutableList()
+                    future.set(resolved)
+                } catch (e: Exception) {
+                    future.setException(e)
                 }
-            }.toMutableList()
-            return Futures.immediateFuture(resolved)
+            }
+            return future
         }
 
         override fun onPlaybackResumption(
@@ -390,12 +437,12 @@ class RadioPlaybackService : MediaLibraryService() {
                     is AndroidAutoEntry.Play -> browsableStreamNode(
                         id = if (parentId == AndroidAutoLibrary.ROOT) AndroidAutoLibrary.LIVE else entry.quality.mediaId,
                         label = if (parentId == AndroidAutoLibrary.ROOT) {
-                            "Play Yumi Co. Radio · ${entry.quality.kbps} kbps"
+                            getString(R.string.auto_play, entry.quality.kbps)
                         } else {
-                            "${entry.quality.kbps} kbps · Yumi Co. Radio"
+                            getString(R.string.auto_quality, entry.quality.kbps)
                         },
                     )
-                    is AndroidAutoEntry.Browse -> browsableFolderNode(entry.mediaId, "Stream quality")
+                    is AndroidAutoEntry.Browse -> browsableFolderNode(entry.mediaId, getString(R.string.auto_stream_quality))
                 }
             })
             return Futures.immediateFuture(LibraryResult.ofItemList(children, params))
@@ -441,7 +488,7 @@ class RadioPlaybackService : MediaLibraryService() {
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setStation("Yumi Co. Radio")
-                    .setTitle("Yumi Co. Radio — Live")
+                    .setTitle(getString(R.string.media_live_title))
                     .setIsBrowsable(false).setIsPlayable(true)
                     .build()
             )
@@ -452,7 +499,7 @@ class RadioPlaybackService : MediaLibraryService() {
         if (!::session.isInitialized) return
         val snapshot = ratings.state.value
         val vote = snapshot.currentVote?.choice ?: VoteChoice.NONE
-        val controls = radioControlLayout(player.isPlaying, vote).map { control ->
+        val controls = radioControlLayout(player.playWhenReady, vote).map { control ->
             when (control.action) {
                 RadioControlAction.LIKE -> CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                     .setCustomIconResId(
@@ -462,7 +509,7 @@ class RadioPlaybackService : MediaLibraryService() {
                             else -> error("Unexpected Like icon: ${control.icon}")
                         },
                     )
-                    .setDisplayName(if (control.active) "Remove like" else "Like")
+                    .setDisplayName(getString(if (control.active) R.string.media_remove_like else R.string.player_like))
                     .setSessionCommand(likeCommand)
                     .setSlots(CommandButton.SLOT_BACK)
                     .setEnabled(!snapshot.loading)
@@ -475,18 +522,18 @@ class RadioPlaybackService : MediaLibraryService() {
                             else -> error("Unexpected Dislike icon: ${control.icon}")
                         },
                     )
-                    .setDisplayName(if (control.active) "Remove dislike" else "Dislike")
+                    .setDisplayName(getString(if (control.active) R.string.media_remove_dislike else R.string.player_dislike))
                     .setSessionCommand(dislikeCommand)
                     .setSlots(CommandButton.SLOT_FORWARD)
                     .setEnabled(!snapshot.loading)
                     .build()
                 RadioControlAction.PLAY -> CommandButton.Builder(CommandButton.ICON_PLAY)
-                    .setDisplayName("Play live")
+                    .setDisplayName(getString(R.string.media_play_live))
                     .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
                     .setSlots(CommandButton.SLOT_CENTRAL)
                     .build()
                 RadioControlAction.STOP -> CommandButton.Builder(CommandButton.ICON_STOP)
-                    .setDisplayName("Stop")
+                    .setDisplayName(getString(R.string.player_stop))
                     .setPlayerCommand(Player.COMMAND_STOP)
                     .setSlots(CommandButton.SLOT_CENTRAL)
                     .build()
@@ -497,11 +544,12 @@ class RadioPlaybackService : MediaLibraryService() {
     }
 
     companion object {
-        const val ROOT = AndroidAutoLibrary.ROOT
         const val CMD_SLEEP = "net.yumicoradio.SLEEP"
+        const val CMD_SLEEP_STATUS = "net.yumicoradio.SLEEP_STATUS"
         const val CMD_QUIT = "net.yumicoradio.QUIT"
         const val CMD_LIKE = "net.yumicoradio.LIKE"
         const val CMD_DISLIKE = "net.yumicoradio.DISLIKE"
         const val KEY_SLEEP_MIN = "minutes"
+        const val KEY_SLEEP_DEADLINE_MS = "deadline_elapsed_ms"
     }
 }

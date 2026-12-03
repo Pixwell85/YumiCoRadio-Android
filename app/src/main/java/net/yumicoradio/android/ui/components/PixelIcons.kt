@@ -3,9 +3,11 @@
 
 package net.yumicoradio.android.ui.components
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -58,14 +63,22 @@ private fun IconTextButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Row(
+    val style = TextStyle(fontFamily = W95FA, fontSize = 11.sp)
+    BoxWithConstraints(
         modifier.background(Win98.Face).pressable(onClick).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(14.dp)) { if (glyph == Glyph.CLOCK) clockGlyph() else shareGlyph() }
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp)
+        // The glyph alone when the word would be cut ("Slee", "Sh") by a large font or narrow deck.
+        val showLabel = labelFits(label, style, maxWidth - 20.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.size(14.dp).semantics { contentDescription = label }) {
+                if (glyph == Glyph.CLOCK) clockGlyph() else shareGlyph()
+            }
+            if (showLabel) {
+                Spacer(Modifier.width(6.dp))
+                Text(label, color = Win98.Ink, style = style, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -77,10 +90,32 @@ private fun IconTextButton(
  * caller gives all four the same width and height; the padding here is horizontal only so it cannot
  * fight the height it is given.
  */
+/**
+ * ▶ and ■ drawn rather than typed. As font glyphs they grew with the system font size and were cut
+ * off at the bottom of the fixed-height deck buttons; drawn, they behave like the other icons.
+ */
+@Composable
+fun TransportGlyph(play: Boolean, modifier: Modifier = Modifier) {
+    val ink = Win98.Ink
+    val description = stringResource(if (play) R.string.player_play else R.string.player_stop)
+    Canvas(modifier.size(12.dp).semantics { contentDescription = description }) {
+        if (play) {
+            val p = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width * 0.15f, 0f); lineTo(size.width * 0.95f, size.height / 2)
+                lineTo(size.width * 0.15f, size.height); close()
+            }
+            drawPath(p, ink)
+        } else {
+            drawRect(ink, Offset(size.width * 0.12f, size.height * 0.12f),
+                androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.76f))
+        }
+    }
+}
+
 @Composable
 fun SleepButton(modifier: Modifier = Modifier, onClick: () -> Unit) =
-    IconTextButton(Glyph.CLOCK, "Sleep", modifier, onClick)
+    IconTextButton(Glyph.CLOCK, stringResource(R.string.player_sleep), modifier, onClick)
 
 @Composable
 fun ShareButton(modifier: Modifier = Modifier, onClick: () -> Unit) =
-    IconTextButton(Glyph.SHARE, "Share", modifier, onClick)
+    IconTextButton(Glyph.SHARE, stringResource(R.string.player_share), modifier, onClick)

@@ -11,29 +11,28 @@ import net.yumicoradio.android.ratings.RankingPeriodType
 import net.yumicoradio.android.ratings.RankingTab
 import net.yumicoradio.android.ratings.VoteChoice
 
-internal fun rankingResetLabel(
+/** Time left before a ranking period resets: whole days, then a zero-padded hh:mm:ss. */
+internal data class ResetCountdown(val days: Long, val clock: String)
+
+internal fun rankingResetPrefix(type: RankingPeriodType): Int = when (type) {
+    RankingPeriodType.DAY -> R.string.rankings_reset_daily
+    RankingPeriodType.WEEK -> R.string.rankings_reset_weekly
+    RankingPeriodType.MONTH -> R.string.rankings_reset_monthly
+}
+
+internal fun rankingResetCountdown(
     type: RankingPeriodType,
     nowMs: Long = System.currentTimeMillis(),
     timeZone: TimeZone = TimeZone.getDefault(),
-): String {
+): ResetCountdown {
     val remainingSeconds = ((nextRankingBoundaryMs(type, nowMs, timeZone) - nowMs) / 1_000)
         .coerceAtLeast(0)
     val days = remainingSeconds / 86_400
     val hours = remainingSeconds % 86_400 / 3_600
     val minutes = remainingSeconds % 3_600 / 60
     val seconds = remainingSeconds % 60
-    val duration = buildString {
-        if (days > 0) append(days).append("d ")
-        append(hours.toString().padStart(2, '0')).append(':')
-        append(minutes.toString().padStart(2, '0')).append(':')
-        append(seconds.toString().padStart(2, '0'))
-    }
-    val prefix = when (type) {
-        RankingPeriodType.DAY -> "Daily reset in"
-        RankingPeriodType.WEEK -> "Weekly reset in"
-        RankingPeriodType.MONTH -> "Monthly reset in"
-    }
-    return "$prefix $duration"
+    val clock = listOf(hours, minutes, seconds).joinToString(":") { it.toString().padStart(2, '0') }
+    return ResetCountdown(days, clock)
 }
 
 private fun nextRankingBoundaryMs(type: RankingPeriodType, nowMs: Long, timeZone: TimeZone): Long {

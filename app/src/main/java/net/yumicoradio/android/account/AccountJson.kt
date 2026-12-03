@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.account
 
+import net.yumicoradio.android.util.AppText
+import net.yumicoradio.android.R
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -131,4 +133,4 @@ internal fun parseAdminPage(value: JsonElement): AdminAccountPage {
 }
 
 private fun invalidResponse(): Nothing =
-    throw AccountApiException(502, "invalid_response", "Account service returned invalid data")
+    throw AccountApiException(502, "invalid_response", AppText.get(R.string.acc_invalid, "Account service returned invalid data"))

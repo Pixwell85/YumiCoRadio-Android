@@ -3,6 +3,12 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import net.yumicoradio.android.R
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -111,13 +117,18 @@ fun Modifier.sunken(): Modifier = drawBehind {
  * shift its slot in the composition.
  */
 @Composable
-fun Modifier.pressable(onClick: () -> Unit): Modifier {
+fun Modifier.pressable(onClick: () -> Unit): Modifier = pressable(enabled = true, onClick = onClick)
+
+/** As above; a disabled one keeps its raised face and neither sinks nor moves when touched. */
+@Composable
+fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val down = pressed && enabled
     return this
-        .then(if (pressed) Modifier.sunkenDeep() else Modifier.raised())
-        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-        .offset(x = if (pressed) 1.dp else 0.dp, y = if (pressed) 1.dp else 0.dp)
+        .then(if (down) Modifier.sunkenDeep() else Modifier.raised())
+        .clickable(enabled = enabled, interactionSource = interactionSource, indication = null, onClick = onClick)
+        .offset(x = if (down) 1.dp else 0.dp, y = if (down) 1.dp else 0.dp)
 }
 
 /**
@@ -201,7 +212,9 @@ fun Win98Window(
         // under the title bar, edge to edge. Inset by 8dp it reads as a control floating on the
         // face rather than as part of the frame.
         menuBar?.invoke()
-        Column(Modifier.padding(8.dp), content = content)
+        // Weighted, so the status bar below is measured first: in a window capped to the screen the
+        // body shrinks rather than pushing the status bar out of view.
+        Column(Modifier.weight(1f, fill = false).padding(8.dp), content = content)
         // The status bar, like the menu bar, is window chrome: it runs flush to the frame at the very
         // bottom, edge to edge, outside the body padding. Inset by 8dp it read as a panel floating on
         // the face rather than as the window's own footer.
@@ -225,8 +238,10 @@ private enum class TitleGlyph { Minimize, Close }
 /** Sized from [Win98Metrics.TitleBarButtonSize] — see the note there on the touch-target call. */
 @Composable
 private fun TitleBarButton(glyph: TitleGlyph, onClick: () -> Unit) {
+    val label = stringResource(if (glyph == TitleGlyph.Close) R.string.close else R.string.minimize)
     Box(
         Modifier.size(Win98Metrics.TitleBarButtonSize)
+            .semantics { contentDescription = label; role = Role.Button }
             .background(Win98.Face).pressable(onClick)
             .drawBehind {
                 val stroke = 1.5.dp.toPx()
@@ -277,16 +292,22 @@ fun Win98Button(
                 if (big) Modifier
                 else Modifier.defaultMinSize(Win98Metrics.ButtonMinWidth, Win98Metrics.ButtonMinHeight)
             )
-            .background(Win98.Face).pressable { if (enabled) onClick() }
+            .background(Win98.Face).pressable(enabled, onClick)
             .padding(
                 horizontal = if (big) 18.dp else Win98Metrics.ButtonPaddingH,
                 vertical = if (big) 14.dp else 4.dp,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label, fontFamily = W95FA, fontSize = fontSize,
-            color = if (enabled) Win98.Ink else Win98.Shadow,
-        )
+        if (enabled) {
+            Text(label, fontFamily = W95FA, fontSize = fontSize, color = Win98.Ink)
+        } else {
+            // Win9x engraved text: a highlight copy 1px down-right, the dim glyph on top of it.
+            Text(
+                label, fontFamily = W95FA, fontSize = fontSize, color = Win98.Highlight,
+                modifier = Modifier.offset(x = 1.dp, y = 1.dp),
+            )
+            Text(label, fontFamily = W95FA, fontSize = fontSize, color = Win98.DisabledInk)
+        }
     }
 }

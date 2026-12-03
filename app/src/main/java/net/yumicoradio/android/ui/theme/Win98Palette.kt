@@ -36,6 +36,18 @@ class Win98Palette private constructor(
     val titlebarStops: List<Color>,
     val desktop: Color,
     val isDark: Boolean,
+    /** Text of a disabled control: engraved, and readable on both faces. */
+    val disabledInk: Color,
+    /** Readout text in the player's VFD: `--song-title-color`. */
+    val lcdText: Color,
+    /** `--mp3-led-color` / `--hls-led-color`: lit LEDs, lit indicators, the progress fill. */
+    val ledOn: Color,
+    /** `--led-off-color`: a dark LED still shows its red glass. */
+    val ledOff: Color,
+    /** `.rating-led-like.is-on` / `.rating-led-dislike.is-on` / `.rating-led.is-pending`. */
+    val ledLike: Color,
+    val ledDislike: Color,
+    val ledPending: Color,
 ) {
     companion object {
         /** `js/bgimg.js:352` — clamp, round, pack. */
@@ -55,6 +67,16 @@ class Win98Palette private constructor(
             blue * 255.0 + (255 - blue * 255.0) * amount,
         )
 
+        /**
+         * The dark branch's bevel strengths. **A deliberate divergence from theme22** (decided
+         * 2026-11-29): the site lightens the highlight by 0.2, the lit face by 0.13 and keeps the
+         * shadow at 0.67, which on a #2d2d2d face leaves raised and sunken edges barely visible on
+         * a phone. The app widens both sides of the bevel; the light theme still matches the site.
+         */
+        const val DARK_HIGHLIGHT = 0.32
+        const val DARK_FACE_LIT = 0.18
+        const val DARK_SHADOW = 0.45
+
         /** The site's own luminance, on a 0–255 scale. */
         fun luminance(seed: Color): Double =
             seed.red * 255.0 * 0.299 + seed.green * 255.0 * 0.587 + seed.blue * 255.0 * 0.114
@@ -71,11 +93,11 @@ class Win98Palette private constructor(
             val isDark = luminance(seed) < 100
             return Win98Palette(
                 face = seed,
-                faceLit = seed.lightened(0.13),
+                faceLit = seed.lightened(if (isDark) DARK_FACE_LIT else 0.13),
                 // The dark branch: `--button-highlight` and `--window` come off the seed rather
                 // than being white.
-                highlight = if (isDark) seed.lightened(0.2) else Color.White,
-                shadow = seed.scaled(0.67),
+                highlight = if (isDark) seed.lightened(DARK_HIGHLIGHT) else Color.White,
+                shadow = seed.scaled(if (isDark) DARK_SHADOW else 0.67),
                 darkEdge = seed.scaled(0.05),
                 borderMid = seed.scaled(0.93),
                 ink = ink,
@@ -86,6 +108,16 @@ class Win98Palette private constructor(
                 titlebarStops = titlebarStops,
                 desktop = desktop,
                 isDark = isDark,
+                // Under a dark seed `shadow` is darker than the face, so disabled text would vanish:
+                // the invisible pagination arrows were exactly that.
+                disabledInk = if (isDark) seed.lightened(0.25) else seed.scaled(0.67),
+                // theme19 and theme22 share every value below; only the unlit LED's alpha differs.
+                lcdText = Color(0xFFA6CAF0),
+                ledOn = Color(0xFFFF0000),
+                ledOff = Color(1f, 0.2f, 0.2f, if (isDark) 0.10f else 0.15f),
+                ledLike = Color(0xFF00FF00),
+                ledDislike = Color(0xFFFF2020),
+                ledPending = Color(0xFFFFC83D),
             )
         }
 

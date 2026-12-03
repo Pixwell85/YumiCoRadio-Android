@@ -14,6 +14,6 @@ class AccountVotesUiTest {
 
         assertTrue(vm.contains("val voteCount"))
         assertTrue(vm.contains("ratings.myVotes"))
-        assertTrue(screen.contains("ProfileLine(\"Votes saved\""))
+        assertTrue(screen.contains("ProfileLine(stringResource(R.string.acc_votes_saved)"))
     }
 }

@@ -25,12 +25,6 @@ class StreamQualityTest {
         assertEquals(StreamQuality.AAC64, StreamQuality.fromId("aac64"))
         assertEquals(StreamQuality.HIGH, StreamQuality.fromId("nonsense")) // fallback default
     }
-    @Test fun round_trips_by_media_id() {
-        assertEquals(StreamQuality.HIGH, StreamQuality.fromMediaId("live_high"))
-        assertEquals(StreamQuality.LOW, StreamQuality.fromMediaId("live_low"))
-        assertEquals(StreamQuality.AAC64, StreamQuality.fromMediaId("live_aac64"))
-        assertEquals(StreamQuality.HIGH, StreamQuality.fromMediaId(null)) // fallback default
-    }
     @Test fun media_ids_are_unique() {
         assertEquals(StreamQuality.entries.size, StreamQuality.entries.map { it.mediaId }.toSet().size)
     }

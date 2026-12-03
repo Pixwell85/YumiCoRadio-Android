@@ -16,6 +16,7 @@ import net.yumicoradio.android.ratings.MyVotesPage
 import net.yumicoradio.android.ratings.RankingPage
 import net.yumicoradio.android.ratings.RankingPeriodType
 import net.yumicoradio.android.ratings.RankingTab
+import net.yumicoradio.android.ratings.RatingsApiException
 import net.yumicoradio.android.ratings.RatingsSnapshot
 import net.yumicoradio.android.ratings.VoteChoice
 import java.text.SimpleDateFormat
@@ -94,19 +95,29 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
         loadMyVotes(target)
     }
 
+    fun changeMyVote(trackId: String, choice: VoteChoice, onResult: (Result<VoteChoice>) -> Unit) {
+        viewModelScope.launch {
+            val result = repository.changeExistingVote(trackId, choice)
+            onResult(result.map { it.choice })
+            val expired = (result.exceptionOrNull() as? RatingsApiException)?.code == "vote_not_active"
+            if (result.isSuccess || expired) refreshMyVotes()
+        }
+    }
+
     fun refreshRankings() {
         val advanced = _rankings.value.advanceCurrentPeriod()
         _rankings.value = advanced
-        loadRankings(advanced.page?.page ?: 1)
+        loadRankings(advanced.page?.page ?: 1, silent = true)
     }
-    fun refreshMyVotes() = loadMyVotes(_rankings.value.myVotes?.page ?: 1)
+    fun refreshMyVotes() = loadMyVotes(_rankings.value.myVotes?.page ?: 1, silent = true)
     fun clearMessage() { _rankings.value = _rankings.value.copy(message = null) }
 
-    private fun loadRankings(page: Int) {
+    /** [silent]: a background refresh keeps what is on screen and raises no dialog when it fails. */
+    private fun loadRankings(page: Int, silent: Boolean = false) {
         val selected = _rankings.value
         val generation = ++loadGeneration
         viewModelScope.launch {
-            _rankings.value = _rankings.value.copy(loading = true, message = null)
+            _rankings.value = _rankings.value.copy(loading = true, message = if (silent) _rankings.value.message else null)
             repository.rankings(selected.tab, selected.type, selected.anchor, page)
                 .onSuccess { result ->
                     if (generation == loadGeneration) _rankings.value = _rankings.value.copy(
@@ -115,17 +126,17 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
                 }
                 .onFailure { error ->
                     if (generation == loadGeneration) {
-                        _rankings.value = _rankings.value.copy(loading = false, message = error.message)
+                        _rankings.value = _rankings.value.copy(loading = false, message = if (silent) _rankings.value.message else error.message)
                     }
                 }
         }
     }
 
-    private fun loadMyVotes(page: Int) {
+    private fun loadMyVotes(page: Int, silent: Boolean = false) {
         val selected = _rankings.value
         val generation = ++loadGeneration
         viewModelScope.launch {
-            _rankings.value = _rankings.value.copy(loading = true, message = null)
+            _rankings.value = _rankings.value.copy(loading = true, message = if (silent) _rankings.value.message else null)
             repository.myVotes(selected.myFilter, page)
                 .onSuccess { result ->
                     if (generation == loadGeneration) {
@@ -134,7 +145,7 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
                 }
                 .onFailure { error ->
                     if (generation == loadGeneration) {
-                        _rankings.value = _rankings.value.copy(loading = false, message = error.message)
+                        _rankings.value = _rankings.value.copy(loading = false, message = if (silent) _rankings.value.message else error.message)
                     }
                 }
         }

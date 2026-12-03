@@ -3,6 +3,9 @@
 
 package net.yumicoradio.android.account
 
+import net.yumicoradio.android.util.AppText
+import net.yumicoradio.android.R
+
 data class AccountSession(
     val accountId: String,
     val sessionId: String,
@@ -96,25 +99,27 @@ fun canManageAccounts(role: String?): Boolean = role == "admin"
 
 object AccountErrorText {
     private val messages = mapOf(
-        "invalid_request" to "Invalid request",
-        "invalid_username" to "Invalid username",
-        "invalid_password" to "Password does not meet the requirements",
-        "invalid_credentials" to "Username, email or password is incorrect",
-        "invalid_claim" to "Nickname claim could not be verified",
-        "invalid_altcha" to "Verification failed",
-        "invalid_or_expired_token" to "This link is invalid or has expired",
-        "invalid_recovery_code" to "Recovery code is invalid or has already been used",
-        "username_unavailable" to "Username is unavailable",
-        "email_unavailable" to "An account already uses this email address",
-        "session_expired" to "Session expired",
-        "session_not_found" to "Session not found",
-        "cannot_revoke_current" to "The current device cannot be revoked here",
-        "rate_limited" to "Too many attempts. Please try again later",
-        "feature_unavailable" to "Account service is temporarily unavailable",
-        "administrator_required" to "Administrator access required",
-        "reauthentication_failed" to "Password confirmation failed",
-        "cannot_modify_self" to "This action cannot be applied to your own account",
+        "invalid_request" to (R.string.accerr_invalid_request to "Invalid request"),
+        "invalid_username" to (R.string.accerr_invalid_username to "Invalid username"),
+        "invalid_password" to (R.string.accerr_invalid_password to "Password does not meet the requirements"),
+        "invalid_credentials" to (R.string.accerr_invalid_credentials to "Username, email or password is incorrect"),
+        "invalid_claim" to (R.string.accerr_invalid_claim to "Nickname claim could not be verified"),
+        "invalid_altcha" to (R.string.accerr_invalid_altcha to "Verification failed"),
+        "invalid_or_expired_token" to (R.string.accerr_invalid_or_expired_token to "This link is invalid or has expired"),
+        "invalid_recovery_code" to (R.string.accerr_invalid_recovery_code to "Recovery code is invalid or has already been used"),
+        "username_unavailable" to (R.string.accerr_username_unavailable to "Username is unavailable"),
+        "email_unavailable" to (R.string.accerr_email_unavailable to "An account already uses this email address"),
+        "session_expired" to (R.string.accerr_session_expired to "Session expired"),
+        "session_not_found" to (R.string.accerr_session_not_found to "Session not found"),
+        "cannot_revoke_current" to (R.string.accerr_cannot_revoke_current to "The current device cannot be revoked here"),
+        "rate_limited" to (R.string.accerr_rate_limited to "Too many attempts. Please try again later"),
+        "feature_unavailable" to (R.string.accerr_feature_unavailable to "Account service is temporarily unavailable"),
+        "administrator_required" to (R.string.accerr_administrator_required to "Administrator access required"),
+        "reauthentication_failed" to (R.string.accerr_reauthentication_failed to "Password confirmation failed"),
+        "cannot_modify_self" to (R.string.accerr_cannot_modify_self to "This action cannot be applied to your own account"),
     )
 
-    fun forCode(code: String): String = messages[code] ?: "Account service request failed"
+    fun forCode(code: String): String =
+        messages[code]?.let { (id, english) -> AppText.get(id, english) }
+            ?: AppText.get(R.string.accerr_default, "Account service request failed")
 }

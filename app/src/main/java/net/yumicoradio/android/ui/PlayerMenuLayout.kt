@@ -4,41 +4,43 @@
 package net.yumicoradio.android.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import net.yumicoradio.android.R
 
 internal enum class MenuDestination {
-    BACK, HISTORY, RANKINGS, SCHEDULE, OPTIONS, CHAT, ACCOUNT, CONTACT, ABOUT,
+    HISTORY, RANKINGS, SCHEDULE, OPTIONS, CHAT, ACCOUNT, CONTACT, ABOUT, WEBSITE,
 }
 
 internal sealed interface PlayerMenuEntry {
-    val label: String
+    @get:StringRes val label: Int
 
     data class Action(
-        override val label: String,
+        @get:StringRes override val label: Int,
         val destination: MenuDestination,
         @param:DrawableRes val icon: Int? = null,
     ) : PlayerMenuEntry
 
     data class Group(
-        override val label: String,
+        @get:StringRes override val label: Int,
         val items: List<Action>,
     ) : PlayerMenuEntry
 }
 
-internal fun playerMenuLayout(includeBack: Boolean): List<PlayerMenuEntry> = buildList {
-    if (includeBack) add(PlayerMenuEntry.Action("◀", MenuDestination.BACK))
-    add(PlayerMenuEntry.Group("Radio Menu", listOf(
-        PlayerMenuEntry.Action("History", MenuDestination.HISTORY, R.drawable.ic_win_history),
-        PlayerMenuEntry.Action("Rankings", MenuDestination.RANKINGS, R.drawable.ic_win_rankings),
-        PlayerMenuEntry.Action("Schedule", MenuDestination.SCHEDULE, R.drawable.ic_win_schedule),
-    )))
-    add(PlayerMenuEntry.Group("Community", listOf(
-        PlayerMenuEntry.Action("Chat", MenuDestination.CHAT, R.drawable.ic_win_chat),
-        PlayerMenuEntry.Action("Account", MenuDestination.ACCOUNT, R.drawable.ic_win_account),
-    )))
-    add(PlayerMenuEntry.Action("Options", MenuDestination.OPTIONS, R.drawable.ic_win_settings))
-    add(PlayerMenuEntry.Group("Help", listOf(
-        PlayerMenuEntry.Action("Contact", MenuDestination.CONTACT, R.drawable.ic_win_contact),
-        PlayerMenuEntry.Action("About", MenuDestination.ABOUT, R.drawable.ic_win_about),
-    )))
-}
+/** The Start menu's destinations, grouped; a rule separates the groups. */
+internal fun playerMenuLayout(): List<PlayerMenuEntry> = listOf(
+    PlayerMenuEntry.Group(R.string.menu_radio, listOf(
+        PlayerMenuEntry.Action(R.string.menu_history, MenuDestination.HISTORY, R.drawable.ic_win_history),
+        PlayerMenuEntry.Action(R.string.menu_rankings, MenuDestination.RANKINGS, R.drawable.ic_win_rankings),
+        PlayerMenuEntry.Action(R.string.menu_schedule, MenuDestination.SCHEDULE, R.drawable.ic_win_schedule),
+    )),
+    PlayerMenuEntry.Group(R.string.menu_community, listOf(
+        PlayerMenuEntry.Action(R.string.menu_chat, MenuDestination.CHAT, R.drawable.ic_win_chat),
+        PlayerMenuEntry.Action(R.string.menu_account, MenuDestination.ACCOUNT, R.drawable.ic_win_account),
+    )),
+    PlayerMenuEntry.Action(R.string.menu_options, MenuDestination.OPTIONS, R.drawable.ic_win_settings),
+    PlayerMenuEntry.Group(R.string.menu_help, listOf(
+        PlayerMenuEntry.Action(R.string.menu_website, MenuDestination.WEBSITE, R.drawable.ic_start_star),
+        PlayerMenuEntry.Action(R.string.menu_contact, MenuDestination.CONTACT, R.drawable.ic_win_contact),
+        PlayerMenuEntry.Action(R.string.menu_about, MenuDestination.ABOUT, R.drawable.ic_win_about),
+    )),
+)

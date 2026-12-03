@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
+import androidx.annotation.StringRes
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ComponentName
@@ -40,49 +42,27 @@ fun oemFromManufacturer(raw: String): Oem = when (raw.trim().lowercase()) {
     else -> Oem.OTHER
 }
 
-/** Per-OEM guidance copy. `null` for [Oem.OTHER] — the plain battery button is enough there. */
-data class OemGuidance(val label: String, val instruction: String)
+/** Per-OEM guidance copy, as string resources. `null` for [Oem.OTHER]: the plain battery button is enough there. */
+data class OemGuidance(@param:StringRes val label: Int, @param:StringRes val instruction: Int)
 
 fun oemGuidance(oem: Oem): OemGuidance? = when (oem) {
-    Oem.XIAOMI -> OemGuidance(
-        "Xiaomi / HyperOS settings",
-        "Enable Background autostart for Yumi Co. Radio, then set its battery mode to " +
-            "\"No restrictions\". HyperOS does not let the app verify these two switches.",
-    )
-    Oem.SAMSUNG -> OemGuidance(
-        "Samsung battery settings",
-        "On Samsung phones, remove Yumi Co. Radio from \"Sleeping apps\" and allow background " +
-            "activity, or the connection will be dropped.",
-    )
-    Oem.OPPO, Oem.REALME -> OemGuidance(
-        "Startup manager",
-        "On ColorOS phones, allow Startup and background running for Yumi Co. Radio, or the chat " +
-            "will be closed in the background.",
-    )
-    Oem.VIVO -> OemGuidance(
-        "Background startup",
-        "On vivo phones, allow background startup and high background power use for Yumi Co. Radio.",
-    )
-    Oem.ONEPLUS -> OemGuidance(
-        "Battery optimization",
-        "On OnePlus phones, set battery optimization for Yumi Co. Radio to \"Don't optimize\".",
-    )
-    Oem.HUAWEI -> OemGuidance(
-        "App launch",
-        "On Huawei/Honor phones, set App launch for Yumi Co. Radio to Manage manually and enable " +
-            "all three toggles.",
-    )
+    Oem.XIAOMI -> OemGuidance(R.string.oem_xiaomi_label, R.string.oem_xiaomi_text)
+    Oem.SAMSUNG -> OemGuidance(R.string.oem_samsung_label, R.string.oem_samsung_text)
+    Oem.OPPO, Oem.REALME -> OemGuidance(R.string.oem_oppo_label, R.string.oem_oppo_text)
+    Oem.VIVO -> OemGuidance(R.string.oem_vivo_label, R.string.oem_vivo_text)
+    Oem.ONEPLUS -> OemGuidance(R.string.oem_oneplus_label, R.string.oem_oneplus_text)
+    Oem.HUAWEI -> OemGuidance(R.string.oem_huawei_label, R.string.oem_huawei_text)
     Oem.OTHER -> null
 }
 
 enum class BatteryExemption { ALLOWED, RESTRICTED, UNKNOWN }
 
-data class BatteryAction(val label: String)
+data class BatteryAction(@param:StringRes val label: Int)
 
 fun batteryAction(exemption: BatteryExemption): BatteryAction? = when (exemption) {
     BatteryExemption.ALLOWED -> null
-    BatteryExemption.RESTRICTED -> BatteryAction("Allow background activity")
-    BatteryExemption.UNKNOWN -> BatteryAction("Open battery settings")
+    BatteryExemption.RESTRICTED -> BatteryAction(R.string.battery_action_allow)
+    BatteryExemption.UNKNOWN -> BatteryAction(R.string.battery_action_settings)
 }
 
 enum class BatterySettingsDestination { REQUEST_APP_EXEMPTION, OPTIMIZATION_LIST }
@@ -100,10 +80,11 @@ fun batteryExemption(raw: Boolean?): BatteryExemption = when (raw) {
     null -> BatteryExemption.UNKNOWN
 }
 
-fun batteryExemptionSummary(exemption: BatteryExemption): String = when (exemption) {
-    BatteryExemption.ALLOWED -> "Android battery optimization is disabled for Yumi Co. Radio."
-    BatteryExemption.RESTRICTED -> "Android battery saving may suspend the chat."
-    BatteryExemption.UNKNOWN -> "Android battery exemption could not be verified."
+@StringRes
+fun batteryExemptionSummary(exemption: BatteryExemption): Int = when (exemption) {
+    BatteryExemption.ALLOWED -> R.string.battery_allowed
+    BatteryExemption.RESTRICTED -> R.string.battery_restricted
+    BatteryExemption.UNKNOWN -> R.string.battery_unknown
 }
 
 /** Whether Android's standard Doze exemption can be verified. */

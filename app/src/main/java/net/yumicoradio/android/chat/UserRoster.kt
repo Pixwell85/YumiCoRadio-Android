@@ -11,7 +11,7 @@ import net.yumicoradio.android.chat.model.NickState
  * that is easy to get wrong can be tested.
  *
  * Ported from the website (`js/yumiChat-v2.js`): admins wear a red `@`, moderators a blue `@`,
- * bridge bots a green `+`, voiced nicknames a blue `+`, and the list follows that rank order.
+ * bridge bots a green `+`, reserved nicknames a magenta `+`, and the list follows that rank order.
  */
 object UserRoster {
 

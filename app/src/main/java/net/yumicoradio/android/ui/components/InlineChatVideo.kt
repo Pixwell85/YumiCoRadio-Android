@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui.components
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Color
 import android.view.View
 import androidx.compose.foundation.background
@@ -117,12 +119,12 @@ fun InlineChatVideo(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "This video could not be played on this device.",
+                    text = stringResource(R.string.video_failed),
                     color = Win98.Error,
                     fontFamily = W95FA,
                     fontSize = Win98Type.Body,
                 )
-                Win98Button("Open externally") { binding.openExternal(instanceKey, link.url) }
+                Win98Button(stringResource(R.string.video_open_external)) { binding.openExternal(instanceKey, link.url) }
             }
 
             active && binding.player != null && !fullscreen -> Box(Modifier.fillMaxSize()) {
@@ -173,13 +175,13 @@ fun InlineChatVideo(
             }
 
             fullscreen -> Text(
-                text = "Playing fullscreen",
+                text = stringResource(R.string.video_fullscreen),
                 color = ComposeColor.White,
                 fontFamily = W95FA,
                 fontSize = Win98Type.Body,
             )
 
-            else -> Win98Button("▶ Play video") { binding.play(instanceKey, link.url) }
+            else -> Win98Button(stringResource(R.string.video_play)) { binding.play(instanceKey, link.url) }
         }
     }
 }
@@ -280,14 +282,14 @@ private fun VideoQuickControls(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Win98Button(
-                if (showVolume) "Hide volume" else "Volume",
+                stringResource(if (showVolume) R.string.video_hide_volume else R.string.video_volume),
                 modifier = Modifier.onFocusChanged { onInteractionChanged(it.isFocused) },
             ) {
                 onKeepVisible()
                 showVolume = !showVolume
             }
             Win98Button(
-                "External",
+                stringResource(R.string.video_external),
                 modifier = Modifier.onFocusChanged { onInteractionChanged(it.isFocused) },
             ) {
                 onKeepVisible()
@@ -301,7 +303,7 @@ private fun VideoQuickControls(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Win98Button(
-                    if (binding.volume <= 0f) "Unmute" else "Mute",
+                    stringResource(if (binding.volume <= 0f) R.string.video_unmute else R.string.video_mute),
                     modifier = Modifier.onFocusChanged { onInteractionChanged(it.isFocused) },
                 ) {
                     onKeepVisible()

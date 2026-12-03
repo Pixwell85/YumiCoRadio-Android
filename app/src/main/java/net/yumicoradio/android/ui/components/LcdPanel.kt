@@ -3,7 +3,18 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,28 +23,32 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.yumicoradio.android.ui.theme.W95FA
+import net.yumicoradio.android.ui.theme.Win98
 
 internal val LcdBg = Color(0xFF0A1628)
-private val LcdGreen = Color(0xFF00E676)
-private val LcdCyan = Color(0xFF4FC3F7)
 private val Scanline = Color(0x0800FF80) // rgba(0,255,128,0.03)
 
-// The footer line, held back from the two readouts above it so the track stays the loud thing.
-private val LcdGreenDim = Color(0xFF00A152)
-private val LcdCyanDim = Color(0xFF3B8FB8)
-// A third, amber tone for the EQ readout: it sits between the green timer and the cyan bitrate, and
-// a distinct hue keeps the three from reading as one run of text.
-private val LcdAmberDim = Color(0xFFB08D3A)
+/** Which of PLAY / STOP is lit. BUFFER is its own light, as on the site: it can share the row with PLAY. */
+enum class PlayerIndicator { PLAY, STOP }
+
+fun playerIndicator(playing: Boolean): PlayerIndicator =
+    if (playing) PlayerIndicator.PLAY else PlayerIndicator.STOP
 
 /**
  * The dark VFD well the readouts sit in: a sunken frame, near-black navy, and faint scanlines.
@@ -52,77 +67,139 @@ fun Modifier.lcdWell(): Modifier = this
         while (y < size.height) {
             drawRect(
                 Scanline,
-                topLeft = androidx.compose.ui.geometry.Offset(0f, y),
-                size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
+                topLeft = Offset(0f, y),
+                size = Size(size.width, 1.dp.toPx()),
             )
             y += gap
         }
     }
 
 /**
- * The black LCD readout from the site's mini player: bold green artist over a cyan title,
- * a dark navy well, and faint horizontal scanlines drawn over the whole panel.
+ * The player's VFD readout, in the site's theme19/theme22 colours: pale blue text with a glow, red
+ * indicators, a 7-segment timer and a red progress line.
  *
- * [time] ("1:17 / 2:48") and [bitrate] share a dim footer line inside the same well. On the website
- * these live in the `.track-progress` display, which carries the time readout and the stream label
- * together (`index.html:663`) — a readout is where you look for what is playing and how far in, so
- * that is where they belong here too, rather than in the window's status bar.
- *
- * The footer line is omitted entirely when there is nothing to show, so a live set with no finite
- * duration does not leave an empty band in the panel.
+ * Indicators follow `.tp-ind` on the site: unlit ones keep 35% of the text colour, the lit one goes
+ * red and glows. BUFFER blinks while it is lit, as `.tp-ind--buffer.active` does. The timer row and
+ * the progress line drop out together when there is no finite track (a live set).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LcdPanel(
     artist: String,
     title: String,
     modifier: Modifier = Modifier,
     time: String? = null,
+    progress: Float? = null,
+    indicator: PlayerIndicator = PlayerIndicator.STOP,
+    buffering: Boolean = false,
+    sleep: String? = null,
+    volumePercent: Int? = null,
     bitrate: String? = null,
+    eqOn: Boolean = false,
     eq: String? = null,
     onTap: (() -> Unit)? = null,
 ) {
+    val text = Win98.LcdText
+    val glow = Shadow(text, blurRadius = 8f)
     Column(
         modifier
             .fillMaxWidth()
             .lcdWell()
             .then(if (onTap != null) Modifier.tappable(onTap) else Modifier)
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
         Text(
             artist.ifBlank { "Yumi Co. Radio" },
-            color = LcdGreen, fontFamily = W95FA, fontWeight = FontWeight.Bold,
+            color = text, fontFamily = W95FA, fontWeight = FontWeight.Bold,
             fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(shadow = glow),
         )
         Text(
-            title.ifBlank { "Stopped" },
-            color = LcdCyan, fontFamily = W95FA,
+            title.ifBlank { stringResource(R.string.player_stopped) },
+            color = text.copy(alpha = 0.85f), fontFamily = W95FA,
             fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(shadow = glow),
         )
-        if (time != null || bitrate != null || eq != null) {
-            Spacer(Modifier.height(3.dp))
-            // Three equal thirds, each field anchored in its own: timer left, EQ centred, bitrate
-            // right. Fixed columns are what keeps the EQ pinned dead-centre — the timer's width shifts
-            // by a pixel every second as its digits change, and a flow layout would drag the EQ along
-            // with it.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // Dimmed against the artist and title: this line is for glancing at, not reading.
-                Text(
-                    time.orEmpty(),
-                    color = LcdGreenDim, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
-                Text(
-                    eq.orEmpty(),
-                    color = LcdAmberDim, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    bitrate.orEmpty(),
-                    color = LcdCyanDim, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1,
-                    textAlign = TextAlign.End, modifier = Modifier.weight(1f),
-                )
+        Spacer(Modifier.height(4.dp))
+        // A flow, not a row: on a narrow screen or a large font the VOL / BUFFER pair drops to its
+        // own line instead of being cut off.
+        FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+            Indicator("▶ PLAY", indicator == PlayerIndicator.PLAY)
+            Spacer(Modifier.width(8.dp))
+            Indicator("■ STOP", indicator == PlayerIndicator.STOP)
+            Spacer(Modifier.width(8.dp))
+            // The sleep timer lives on the readout like the site's #tp-ind-sleep: lit with its
+            // countdown while it runs, a dim label otherwise.
+            Indicator(if (sleep != null) "SLEEP $sleep" else "SLEEP", sleep != null)
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.padding(start = 8.dp)) {
+                if (volumePercent != null) {
+                    Text("VOL $volumePercent%", color = text, fontFamily = W95FA, fontSize = 11.sp, letterSpacing = 1.sp,
+                        maxLines = 1, style = indicatorStyle.copy(shadow = glow))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Indicator("BUFFER", buffering, blink = true)
             }
         }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (time != null) SevenSegmentText(time, text, 18.dp)
+            Spacer(Modifier.weight(1f))
+            // "EQ:" in the LED colour and its value in the readout colour, as `#tp-ind-eq` does.
+            if (eq != null) {
+                Indicator("EQ:", eqOn)
+                Spacer(Modifier.width(3.dp))
+                Text(eq, color = text, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1,
+                    style = TextStyle(shadow = glow))
+            }
+            if (bitrate != null) {
+                Spacer(Modifier.width(8.dp))
+                Indicator(bitrate, lit = true)
+            }
+        }
+        if (progress != null) {
+            Spacer(Modifier.height(4.dp))
+            ProgressLine(progress)
+        }
     }
+}
+
+internal val indicatorStyle = TextStyle(
+    lineHeight = 14.sp,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+@Composable
+internal fun Indicator(label: String, lit: Boolean, blink: Boolean = false) {
+    val on = Win98.LedOn
+    val alpha = if (lit && blink) {
+        val t = rememberInfiniteTransition(label = "ind")
+        val a by t.animateFloat(
+            1f, 0f, infiniteRepeatable(tween(600, easing = { if (it < 0.5f) 0f else 1f })),
+            label = "ind-blink",
+        )
+        a
+    } else 1f
+    Text(
+        label,
+        color = if (lit) on.copy(alpha = alpha) else Win98.LcdText.copy(alpha = 0.35f),
+        fontFamily = W95FA, fontSize = 11.sp, letterSpacing = 1.sp, maxLines = 1,
+        // One fixed line box: the ▶ and ■ glyphs come from a fallback font with taller metrics, which
+        // lifted the plain-text SLEEP above them.
+        style = indicatorStyle.let { if (lit) it.copy(shadow = Shadow(on.copy(alpha = alpha), blurRadius = 8f)) else it },
+    )
+}
+
+/** `.progress-bar`: a 5dp sunken track, filled red with a glow. */
+@Composable
+private fun ProgressLine(fraction: Float) {
+    val on = Win98.LedOn
+    Box(
+        Modifier.fillMaxWidth().height(5.dp).background(Color.Black.copy(alpha = 0.3f)).sunken()
+            .drawBehind {
+                val w = size.width * fraction.coerceIn(0f, 1f)
+                drawRect(on.copy(alpha = 0.35f), Offset(0f, -1.dp.toPx()), Size(w, size.height + 2.dp.toPx()))
+                drawRect(on, Offset.Zero, Size(w, size.height))
+            },
+    )
 }

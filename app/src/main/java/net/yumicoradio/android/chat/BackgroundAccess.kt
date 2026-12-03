@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
+import androidx.annotation.StringRes
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -74,26 +76,24 @@ fun notificationSettingsIntent(context: Context): Intent =
         )
     }
 
-fun notificationAccessSummary(access: NotificationAccess): String = when {
-    !access.appAllowed ->
-        "Notification access is off. The chat service may run, but its permanent notification is hidden."
-    !access.connectionChannelAllowed ->
-        "The Chat connection notification channel is disabled."
-    !access.messagesChannelAllowed ->
-        "The Chat messages notification channel is disabled."
-    else -> "Chat notifications are allowed."
+@StringRes
+fun notificationAccessSummary(access: NotificationAccess): Int = when {
+    !access.appAllowed -> R.string.notif_access_off
+    !access.connectionChannelAllowed -> R.string.notif_connection_off
+    !access.messagesChannelAllowed -> R.string.notif_messages_off
+    else -> R.string.notif_allowed
 }
 
 fun backgroundReliabilitySummary(
     stayConnected: Boolean,
     batteryExemption: BatteryExemption,
     notificationAccess: NotificationAccess,
-): String = when {
+): Int = when {
     stayConnected && notificationAccess.needsAttention -> notificationAccessSummary(notificationAccess)
     stayConnected && batteryExemption != BatteryExemption.ALLOWED ->
         batteryExemptionSummary(batteryExemption)
-    stayConnected -> "Open to verify battery settings and background protection."
-    else -> "Turn on “Stay connected” above to keep the chat live in the background."
+    stayConnected -> R.string.bg_summary_ready
+    else -> R.string.bg_summary_off
 }
 
 fun shouldShowBackgroundPrompt(

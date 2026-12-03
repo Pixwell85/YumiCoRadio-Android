@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.account
 
+import net.yumicoradio.android.util.AppText
+import net.yumicoradio.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -24,8 +26,6 @@ class IdentityApi(
     private val http: OkHttpClient,
     private val baseUrl: String = "https://s1.yumicoradio.net/account",
 ) {
-    suspend fun status() = request("/v1/status")
-
     suspend fun login(identifier: String, password: String, deviceLabel: String): AccountLogin =
         parseLogin(request("/v1/login", "POST", buildJsonObject {
             put("identifier", identifier)
@@ -38,10 +38,6 @@ class IdentityApi(
     suspend fun session(token: String): AccountSession = parseSession(request("/v1/session", token = token))
     suspend fun profile(token: String): AccountProfile = parseProfile(request("/v1/profile", token = token))
     suspend fun sessions(token: String): List<AccountDevice> = parseDevices(request("/v1/sessions", token = token))
-
-    suspend fun usernameAvailability(username: String): String =
-        request("/v1/usernames/availability?username=${encode(username)}")
-            .jsonObject.requiredString("status", 16)
 
     suspend fun challenge(purpose: String): JsonObject =
         request("/v1/altcha/challenge?purpose=${encode(purpose)}").jsonObject
@@ -152,11 +148,13 @@ class IdentityApi(
             else -> throw IllegalArgumentException("Unsupported method")
         }
         val response = try { http.newCall(builder.build()).execute() }
-        catch (error: IOException) { throw AccountApiException(0, "network_error", "Could not reach account service") }
+        catch (error: IOException) { throw AccountApiException(0, "network_error", AppText.get(R.string.acc_unreachable, "Could not reach account service")) }
         response.use {
             val contentLength = it.body?.contentLength() ?: 0
             if (contentLength > MAX_RESPONSE_BYTES) invalidNetworkResponse()
-            val text = it.body?.string().orEmpty()
+            // The body is read after the headers arrived, so a dropped connection surfaces here too.
+            val text = try { it.body?.string().orEmpty() }
+            catch (error: IOException) { throw AccountApiException(0, "network_error", AppText.get(R.string.acc_unreachable, "Could not reach account service")) }
             if (text.length > MAX_RESPONSE_BYTES) invalidNetworkResponse()
             val json = if (text.isBlank()) JsonNull else runCatching { JSON.parseToJsonElement(text) }
                 .getOrElse { invalidNetworkResponse() }
@@ -170,7 +168,7 @@ class IdentityApi(
     }
 
     private fun invalidNetworkResponse(): Nothing =
-        throw AccountApiException(502, "invalid_response", "Account service returned invalid data")
+        throw AccountApiException(502, "invalid_response", AppText.get(R.string.acc_invalid, "Account service returned invalid data"))
 
     private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 

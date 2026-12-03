@@ -94,12 +94,30 @@ object Win98 {
     /** Error text, e.g. a refused nickname. */
     val Error: Color get() = palette.error
 
+    /** Disabled control text. Not [Shadow]: that one is darker than a dark face. */
+    val DisabledInk: Color get() = palette.disabledInk
+
+    // ── Player VFD and LEDs (theme19 / theme22) ─────────────────────────────────────────────────
+    val LcdText: Color get() = palette.lcdText
+    val LedOn: Color get() = palette.ledOn
+    val LedOff: Color get() = palette.ledOff
+    val LedLike: Color get() = palette.ledLike
+    val LedDislike: Color get() = palette.ledDislike
+    val LedPending: Color get() = palette.ledPending
+
     /** `--window`: the fill of a sunken well — a text field, a list, an artwork frame. */
     val Sunken: Color get() = palette.sunken
 
     /** 98.css `--dialog-blue` / `--dialog-blue-light`: selection and progress blocks. */
     val DialogBlue = Color(0xFF000080)
-    val DialogBlueLight = Color(0xFF1084D0)
+
+    /**
+     * The dark theme's loader fill, left to right: the website's `:root.dark-controls
+     * .account-proof-progress-bar`. The navy of [DialogBlue] all but disappears on a near-black well, so
+     * the dark theme uses this ramp instead; null on the light theme, which keeps the flat navy.
+     */
+    val DarkProgressRamp: List<Color>? get() =
+        if (palette.isDark) listOf(Color(0xFF176AA8), Color(0xFF58B5EF)) else null
 
     // ── Per-theme chrome ────────────────────────────────────────────────────────────────────────
     /** `--titlebar-gradient`, left to right. Two stops light, three dark. */
@@ -111,14 +129,16 @@ object Win98 {
 
     /** `--body-background`: a flat desktop colour, stated as a gradient of one colour. */
     val Desktop: Color get() = palette.desktop
-    val DesktopBrush: Brush get() = Brush.verticalGradient(listOf(palette.desktop, palette.desktop))
+    val DesktopBrush: Brush get() = desktopBackground
+        ?.let { Brush.verticalGradient(listOf(it.top, it.bottom)) }
+        ?: Brush.verticalGradient(listOf(palette.desktop, palette.desktop))
+
+    /** The user's own desktop colour, or null to follow the theme. Snapshot state, like [palette]. */
+    var desktopBackground: DesktopBackground? by mutableStateOf(null)
 
     /** `--song-title-color`: the pale blue accent. theme19 and theme22 agree on it. */
-    val SongTitle = Color(0xFFA6CAF0)
 
     /** Kept for the "LIVE" indicator and the accents the player already uses. */
-    val LiveGreen = Color(0xFF067306)
-    val Accent = Color(0xFFD4007A)
 }
 
 /**
@@ -150,7 +170,6 @@ object Win98Metrics {
     val ElementSpacing = 8.dp
 
     /** `--grouped-element-spacing` and `--grouped-button-spacing`. */
-    val GroupedSpacing = 6.dp
     val GroupedButtonSpacing = 4.dp
 
     /** `button` metrics: `min-width: 75px; min-height: 23px; padding: 0 12px`. */
@@ -177,15 +196,10 @@ object Win98Metrics {
     val TitleBarControlGap = TitleBarPaddingH
 
     /** `--checkbox-width` and `--radio-width`. */
-    val CheckboxSize = 13.dp
-    val RadioSize = 12.dp
 
     /** `--radio-label-spacing`. */
-    val LabelSpacing = 6.dp
 
     /** `.status-bar-field` padding. */
-    val StatusFieldPaddingH = 3.dp
-    val StatusFieldPaddingV = 2.dp
 }
 
 /**
@@ -216,10 +230,11 @@ object Win98Type {
  * would put the app's appearance somewhere the site never puts it.
  */
 @Composable
-fun Win98Theme(dark: Boolean = false, content: @Composable () -> Unit) {
+fun Win98Theme(dark: Boolean = false, desktop: DesktopBackground? = null, content: @Composable () -> Unit) {
     // Applied during composition rather than in a side effect: the colours below are read in the
     // same pass, so a deferred write would paint one frame with the outgoing palette.
     Win98.setDark(dark)
+    Win98.desktopBackground = desktop
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Win98.DialogBlue,

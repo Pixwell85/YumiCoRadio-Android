@@ -13,9 +13,4 @@ class UiChromeMetricsTest {
         assertEquals(20, UiChromeMetrics.MenuIconSizeDp)
         assertEquals(13, UiChromeMetrics.MenuTextSizeSp)
     }
-
-    @Test
-    fun `mini player transport glyph matches vote icon scale`() {
-        assertEquals(18, UiChromeMetrics.MiniTransportGlyphSizeSp)
-    }
 }

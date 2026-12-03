@@ -18,6 +18,12 @@ object TrackTime {
         return "${mmss(elapsed)} / ${mmss(duration.toLong())}"
     }
 
+    /** How far into the track, 0..1, or null when [label] would be null too. */
+    fun progress(playedAt: Long, duration: Int, nowSeconds: Long): Float? {
+        if (playedAt <= 0L || duration <= 0) return null
+        return ((nowSeconds - playedAt).toFloat() / duration).coerceIn(0f, 1f)
+    }
+
     private fun mmss(seconds: Long): String =
         "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }

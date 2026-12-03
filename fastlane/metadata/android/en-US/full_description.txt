@@ -2,20 +2,43 @@ Take Yumi Co. Radio with you wherever you go.
 
 Yumi Co. Radio is a 24/7 online radio station dedicated to Future Funk, City Pop,
 Nu Disco and Vaporwave. Its official Android app brings the station to your phone
-with a native player and a distinctive retro Windows 9x look.
+with a native player, in English, French, Spanish, German and Japanese.
 
-Listen in the background or from your lock screen, control playback from
-notifications, headsets and Bluetooth devices, and follow the current track with
-its artwork, artist and title. Browse recently played songs, check the station
-schedule, choose your preferred stream quality, use the ten-band equalizer, set a
-sleep timer or share what is playing.
+Version 1.0 completely redesigns the interface: a faithful retro Windows 9x look
+inspired by the station's own Star OS 99 website, with a Start menu, windows, a
+taskbar and a hi-fi style display, in light and dark modes.
 
-Join the live chat to talk with other listeners and the hosts, send private
-messages, use emotes, and share images or files.
+LISTEN
+- Background and lock-screen playback, with notification, headset and Bluetooth
+  controls.
+- Android Auto: browse the station, start your saved stream, see what is playing
+  and use Like, Stop and Dislike right from the dashboard.
+- Now playing with cover art, artist, title and bitrate, and a VU meter.
+- Stream at 256 kbps or 128 kbps (MP3), or 64 kbps (AAC).
+- Ten-band equalizer with twenty-two presets, sleep timer, and share.
+- A mini player that stays on screen while you browse.
 
-On the road, Android Auto lets you start the stream and see what is playing
-directly from your dashboard.
+DISCOVER
+- Recently played: the station's full history by day, with covers and search.
+- Schedule: what is on now and what comes next.
+- Like or dislike the track that is playing, from the player, the notification,
+  the lock screen or Android Auto. Voting needs no account.
+- Track Rankings: the most liked and disliked tracks of the day, week and month.
+  See your votes in My Votes and change your mind while the period is open.
+- Tap any track to copy it, or search for it on YouTube, Google or Spotify.
 
-No ads. Listening does not require an account. Accounts let you upload files in
-Live Chat and sync votes across devices. No analytics or tracking. Free and open
-source under GPLv3.
+LIVE CHAT
+- Talk with other listeners and the hosts: channels, private messages, emotes,
+  mentions, and images or files you can share.
+- Nickname colours, presence status, and a separate Activity channel for
+  joins and leaves.
+- Optional background connection, with notifications for every message, for
+  mentions and private messages only, or none.
+
+YOUR APP, YOUR WAY
+- Light and dark modes, and a choice of desktop backgrounds.
+- No ads. Listening does not require an account. An optional account reserves your
+  nickname, lets you upload files in Live Chat, and keeps your votes in sync on
+  every device.
+- No analytics and no tracking. The optional update check is off by default.
+- Free and open source under GPLv3.

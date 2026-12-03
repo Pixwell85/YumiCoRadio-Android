@@ -11,11 +11,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MiniPlayerTransportTest {
-    @Test fun `mini transport shows play only when playback was not requested`() {
-        assertEquals("▶", miniPlayerTransportIcon(playbackRequested = false))
-        assertEquals("■", miniPlayerTransportIcon(playbackRequested = true))
-    }
-
     @Test fun `view model tracks play intent independently from audible buffering state`() {
         val source = File("src/main/java/net/yumicoradio/android/ui/PlayerViewModel.kt").readText()
         assertTrue(source.contains("val playbackRequested"))

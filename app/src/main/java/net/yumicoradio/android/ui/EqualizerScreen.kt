@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -44,26 +46,26 @@ fun EqualizerDialog(
     var showPresets by remember { mutableStateOf(false) }
 
     Win98Dialog(
-        title = "Graphic Equalizer",
+        title = stringResource(R.string.eq_title),
         onDismiss = onDismiss,
-        buttons = { Win98Button("Close") { onDismiss() } },
+        buttons = { Win98Button(stringResource(R.string.close)) { onDismiss() } },
     ) {
         // Its own row: Win98Checkbox lays itself out full-width, so anything beside it in a Row would
         // be crushed to nothing (that was the preset label wrapping one letter per line).
-        Win98Checkbox(checked = enabled, label = "Equalizer", onToggle = onToggle)
+        Win98Checkbox(checked = enabled, label = stringResource(R.string.eq_enable), onToggle = onToggle)
 
         Spacer(Modifier.height(8.dp))
 
         // No fillMaxWidth / weight here: the dialog measures its width from the fader row, and a
         // stretched preset row would run past it. Let this row wrap its own content, left-aligned.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Preset:", fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
+            Text(stringResource(R.string.eq_preset), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
             Spacer(Modifier.width(6.dp))
             Box(
                 Modifier.background(Win98.Face).pressable { showPresets = true }.raised()
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
-                Text(preset ?: "Custom", fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
+                Text(preset ?: stringResource(R.string.player_eq_custom), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
             }
         }
 
@@ -113,7 +115,11 @@ private fun EqSlider(gain: Int, enabled: Boolean, onGain: (Int) -> Unit) {
             val frac = (1f - (y - thumbH / 2f) / travel).coerceIn(0f, 1f) // 0 bottom, 1 top
             (min + frac * span).roundToInt().coerceIn(min, EqualizerSpec.MAX_DB)
         }
-        val handle = { y: Float -> yToGain(y).let { if (it != gain) onGain(it) } }
+        // The gesture blocks below start once per `enabled`, so they must read the gain and the callback
+        // as they are now, not as they were on the first composition.
+        val latestGain by rememberUpdatedState(gain)
+        val latestOnGain by rememberUpdatedState(onGain)
+        val handle = { y: Float -> yToGain(y).let { if (it != latestGain) latestOnGain(it) } }
 
         // The thumb's top, from the gain: +12 rides at the top, -12 at the bottom.
         val frac = (gain - min) / span
@@ -146,9 +152,9 @@ private fun EqSlider(gain: Int, enabled: Boolean, onGain: (Int) -> Unit) {
 @Composable
 private fun PresetPicker(current: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     Win98Dialog(
-        title = "Presets",
+        title = stringResource(R.string.eq_presets),
         onDismiss = onDismiss,
-        buttons = { Win98Button("Cancel") { onDismiss() } },
+        buttons = { Win98Button(stringResource(R.string.cancel)) { onDismiss() } },
     ) {
         Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
             EqualizerSpec.PRESETS.keys.forEach { name ->

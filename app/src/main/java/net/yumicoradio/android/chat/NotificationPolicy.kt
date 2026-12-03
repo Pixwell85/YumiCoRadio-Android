@@ -3,13 +3,15 @@
 
 package net.yumicoradio.android.chat
 
+import net.yumicoradio.android.R
+import androidx.annotation.StringRes
 import net.yumicoradio.android.chat.model.ChatMessage
 
 /** What the chat is allowed to interrupt you for. */
-enum class NotificationMode(val id: String, val label: String) {
-    ALL("all", "Every message"),
-    MENTIONS("mentions", "Mentions and private messages"),
-    NONE("none", "Nothing");
+enum class NotificationMode(val id: String, @param:StringRes val label: Int) {
+    ALL("all", R.string.notify_all),
+    MENTIONS("mentions", R.string.notify_mentions),
+    NONE("none", R.string.notify_none);
 
     companion object {
         val DEFAULT = MENTIONS
