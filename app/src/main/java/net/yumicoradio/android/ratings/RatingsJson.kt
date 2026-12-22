@@ -53,6 +53,12 @@ internal fun parseExistingVote(value: JsonElement, expectedTrackId: String): Exi
     return ExistingVote(parsedTrack, choice, ballot(o))
 }
 
+internal fun parseTrackTotals(value: JsonElement, expectedTrackId: String): TrackTotals {
+    val o = value.jsonObject
+    if (o.string("trackId") != expectedTrackId) invalid()
+    return TrackTotals(o.int("likes"), o.int("dislikes"))
+}
+
 internal fun parseCurrentVote(value: JsonElement): CurrentVote {
     val o = value.jsonObject
     val choice = VoteChoice.from(o.string("choice", 8)) ?: invalid()

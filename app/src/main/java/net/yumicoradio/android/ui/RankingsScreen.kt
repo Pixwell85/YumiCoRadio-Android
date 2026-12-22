@@ -114,6 +114,7 @@ fun ColumnScope.RankingsContent(vm: RatingsViewModel, initialMyVotes: Boolean = 
             icon = R.drawable.ic_win_rankings,
             onDismiss = { selectedTrack = null },
             onChangeVote = vm::changeMyVote,
+            loadTotals = vm::trackTotals,
         )
     }
 
@@ -310,7 +311,7 @@ private fun RankingText(text: String, dim: Boolean = false) {
         color = if (dim) Win98.InkDim else Win98.Ink)
 }
 
-private val VoteHeartRed = Color(0xFFCC2020)
+internal val VoteHeartRed = Color(0xFFCC2020)
 
 /**
  * The second level of choice inside a tab: Day / Week / Month, or All / Liked / Disliked.

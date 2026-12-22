@@ -15,6 +15,7 @@ import kotlin.test.assertNull
 
 class RankingsSelectionTest {
     private val paris = TimeZone.getTimeZone("Europe/Paris")
+    private val sep4 = Calendar.getInstance(paris).apply { clear(); set(2026, Calendar.SEPTEMBER, 4, 12, 0) }
 
     @Test fun `current week anchor is its Monday`() {
         val thursday = Calendar.getInstance(paris).apply {
@@ -45,6 +46,26 @@ class RankingsSelectionTest {
 
         assertEquals("2026-09-04", refreshed.anchor)
         assertNull(refreshed.page)
+    }
+
+    @Test
+    fun `opening rankings days after launch shows today rather than the launch day`() {
+        val launchDay = RankingsUiState(anchor = "2026-09-01")
+
+        val opened = launchDay.startAtCurrentPeriod(sep4)
+
+        assertEquals("2026-09-04", opened.anchor)
+        assertNull(opened.page)
+    }
+
+    @Test
+    fun `opening rankings on the same day keeps the loaded page`() {
+        val state = RankingsUiState(
+            anchor = "2026-09-04",
+            page = page(RankingTab.LIKE, RankingPeriodType.DAY, "2026-09-04", current = true),
+        )
+
+        assertEquals(state, state.startAtCurrentPeriod(sep4))
     }
 
     private fun page(tab: RankingTab, type: RankingPeriodType, key: String, current: Boolean) = RankingPage(

@@ -4,7 +4,10 @@
 package net.yumicoradio.android.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -15,11 +18,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import net.yumicoradio.android.chat.ChatFontSize
+import net.yumicoradio.android.chat.ChatProtocol
 import net.yumicoradio.android.playback.EqualizerSpec
 import net.yumicoradio.android.chat.NotificationMode
 import net.yumicoradio.android.playback.StreamQuality
 
-private val Context.dataStore by preferencesDataStore(name = "yumi_prefs")
+/** A damaged settings file throws on every read, so the app could never start again: start from defaults instead. */
+internal val resetUnreadableSettings = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
+
+private val Context.dataStore by preferencesDataStore(name = "yumi_prefs", corruptionHandler = resetUnreadableSettings)
+
+/** Anything but a real `#rrggbb` means automatic: drawing an invalid colour crashes. */
+internal fun nickColorOrAuto(stored: String?): String = stored?.takeIf { ChatProtocol.isValidNickColor(it) }.orEmpty()
 
 class PrefsStore(private val context: Context) {
     private val qualityKey = stringPreferencesKey("stream_quality")
@@ -171,7 +181,7 @@ class PrefsStore(private val context: Context) {
 
     /** The user's own nickname-colour override: `#rrggbb`, or `""` for the hash-derived default. */
     val chatNickColor: Flow<String> =
-        context.dataStore.data.map { it[chatNickColorKey].orEmpty() }
+        context.dataStore.data.map { nickColorOrAuto(it[chatNickColorKey]) }
 
     suspend fun setChatNickColor(color: String) {
         context.dataStore.edit { it[chatNickColorKey] = color }

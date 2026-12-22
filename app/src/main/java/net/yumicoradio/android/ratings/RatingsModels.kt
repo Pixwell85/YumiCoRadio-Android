@@ -22,6 +22,8 @@ data class CurrentVote(
 )
 /** A past vote changed from My Votes: `/v1/my-vote` answers without an occurrence. */
 data class ExistingVote(val track: RatingTrack, val choice: VoteChoice, val ballot: Ballot)
+/** Every vote a track ever received. */
+data class TrackTotals(val likes: Int, val dislikes: Int)
 data class RankingPeriod(
     val type: RankingPeriodType,
     val key: String,

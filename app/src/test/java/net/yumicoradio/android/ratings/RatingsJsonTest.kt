@@ -20,6 +20,12 @@ class RatingsJsonTest {
         assertEquals(20, vote.nextResetMs)
     }
 
+    @Test fun `parses the all-time votes of the requested track only`() {
+        val value = Json.parseToJsonElement("""{"trackId":"track-1","likes":12,"dislikes":0}""")
+        assertEquals(TrackTotals(12, 0), parseTrackTotals(value, "track-1"))
+        assertTrue(runCatching { parseTrackTotals(value, "track-2") }.exceptionOrNull() is RatingsApiException)
+    }
+
     @Test fun `rejects non HTTPS artwork`() {
         val value = Json.parseToJsonElement("""{
           "track":{"trackId":"track-1","artist":"Artist","title":"Title","artworkUrl":"http://bad"},

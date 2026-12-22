@@ -27,7 +27,8 @@ class RankingTrackActionTest {
         val row = RankingRow(rank = 1, track = track, count = 8, visitorHasMatchingVote = true)
 
         assertEquals(
-            TrackActionTarget("Mariya Takeuchi", "Plastic Love", artworkUrl = "https://example.test/cover.jpg"),
+            TrackActionTarget("Mariya Takeuchi", "Plastic Love", artworkUrl = "https://example.test/cover.jpg",
+                totalsTrackId = "mariya-takeuchi-plastic-love"),
             row.trackActionTarget(),
         )
     }

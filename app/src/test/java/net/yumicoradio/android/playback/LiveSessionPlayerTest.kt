@@ -38,7 +38,7 @@ class LiveSessionPlayerTest {
         sessionPlayer.setPlayWhenReady(false)
         sessionPlayer.stop()
 
-        assertEquals(listOf("pause", "stop"), backend.calls)
+        assertEquals(listOf("pause", "stop", "stopped"), backend.calls)
     }
 
     private fun unusedDelegate(): Player = Proxy.newProxyInstance(
@@ -50,6 +50,7 @@ class LiveSessionPlayerTest {
 private class RecordingBackend : LiveStreamBackend {
     val calls = mutableListOf<String>()
     override fun stop() { calls += "stop" }
+    override fun stopped() { calls += "stopped" }
     override fun pause() { calls += "pause" }
     override fun replaceStream() { calls += "replace" }
     override fun prepare() { calls += "prepare" }

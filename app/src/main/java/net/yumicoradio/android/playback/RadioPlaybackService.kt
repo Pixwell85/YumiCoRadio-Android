@@ -12,6 +12,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.common.*
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -194,6 +198,7 @@ class RadioPlaybackService : MediaLibraryService() {
                 player.playWhenReady = false
                 player.stop()
             }
+            override fun stopped() = dismissIfStoppedInBackground()
             override fun pause() {
                 handler.removeCallbacksAndMessages(null)
                 player.pause()
@@ -258,6 +263,7 @@ class RadioPlaybackService : MediaLibraryService() {
             .setSessionActivity(openApp)   // tap notification/lockscreen → reopen app
             .build()
         updateMediaControls()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(appVisibility)
 
         metaScope.launch {
             var previousTrack = ""
@@ -277,7 +283,20 @@ class RadioPlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
+    private val appVisibility = object : DefaultLifecycleObserver {
+        override fun onStop(owner: LifecycleOwner) = dismissIfStoppedInBackground()
+    }
+
+    // Clearing the item removes the stopped card; the next Play rebuilds it through playLive().
+    private fun dismissIfStoppedInBackground() {
+        val visible = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (shouldDismissStoppedPlayer(visible, player.playbackState, player.playWhenReady, player.mediaItemCount > 0)) {
+            player.clearMediaItems()
+        }
+    }
+
     override fun onDestroy() {
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(appVisibility)
         repo.stop()
         sleepScope.cancel()
         metaScope.cancel()
@@ -380,6 +399,13 @@ class RadioPlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            // isForPlayback is false only when System UI builds its resume card after a reboot.
+            // An empty answer means no card; a headset Play (isForPlayback = true) still resumes.
+            if (!isForPlayback) {
+                return Futures.immediateFuture(
+                    MediaSession.MediaItemsWithStartPosition(emptyList(), 0, C.TIME_UNSET),
+                )
+            }
             val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
             metaScope.launch {
                 try {

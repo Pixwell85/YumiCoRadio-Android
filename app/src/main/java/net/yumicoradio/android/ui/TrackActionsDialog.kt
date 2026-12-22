@@ -9,9 +9,12 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
 import net.yumicoradio.android.R
@@ -43,7 +48,9 @@ import androidx.compose.ui.unit.sp
 import net.yumicoradio.android.history.HistoryActions
 import net.yumicoradio.android.ratings.MyVoteRow
 import net.yumicoradio.android.ratings.RankingRow
+import net.yumicoradio.android.ratings.RankingTab
 import net.yumicoradio.android.ratings.RatingsApiException
+import net.yumicoradio.android.ratings.TrackTotals
 import net.yumicoradio.android.ratings.VoteChoice
 import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98Dialog
@@ -64,9 +71,12 @@ internal data class TrackActionTarget(
     val title: String,
     val vote: EditableVote? = null,
     val artworkUrl: String? = null,
+    /** Set where the website shows all-time votes too: the player and the rankings. */
+    val totalsTrackId: String? = null,
 )
 
-internal fun RankingRow.trackActionTarget() = TrackActionTarget(track.artist, track.title, artworkUrl = track.artworkUrl)
+internal fun RankingRow.trackActionTarget() = 
+    TrackActionTarget(track.artist, track.title, artworkUrl = track.artworkUrl, totalsTrackId = track.trackId)
 internal fun MyVoteRow.trackActionTarget(): TrackActionTarget {
     val weekEnd = currentWeekEndMs
     val vote = if (currentChoice != VoteChoice.NONE && weekEnd != null) {
@@ -89,6 +99,7 @@ internal fun TrackActionsDialog(
     @DrawableRes icon: Int,
     onDismiss: () -> Unit,
     onChangeVote: ((trackId: String, choice: VoteChoice, onResult: (Result<VoteChoice>) -> Unit) -> Unit)? = null,
+    loadTotals: (suspend (trackId: String) -> TrackTotals?)? = null,
 ) {
     val context = LocalContext.current
     val query = HistoryActions.displayText(track.artist, track.title)
@@ -98,6 +109,10 @@ internal fun TrackActionsDialog(
     val copy = {
         context.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.track_clip_label), query))
+    }
+
+    val totals by produceState<TrackTotals?>(null, track.totalsTrackId) {
+        value = track.totalsTrackId?.let { loadTotals?.invoke(it) }
     }
 
     Win98Dialog(title = stringResource(R.string.track_details), icon = icon, onDismiss = onDismiss) {
@@ -117,6 +132,7 @@ internal fun TrackActionsDialog(
                 Spacer(Modifier.height(2.dp))
                 Text(track.title, fontFamily = W95FA, fontSize = 12.sp, color = Win98.InkDim,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
+                totals?.let { TotalsLine(it) }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -134,6 +150,27 @@ internal fun TrackActionsDialog(
         if (track.vote != null && onChangeVote != null) {
             VoteEditor(track.vote, onChangeVote)
         }
+    }
+}
+
+/** "All time ♥ 12 💔 1", as in the website's track window. Wraps rather than clips at large font sizes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TotalsLine(totals: TrackTotals) {
+    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.track_all_time), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
+        TotalCount(RankingTab.LIKE, R.plurals.rankings_likes_count, totals.likes)
+        TotalCount(RankingTab.DISLIKE, R.plurals.rankings_dislikes_count, totals.dislikes)
+    }
+}
+
+@Composable
+private fun TotalCount(tab: RankingTab, @PluralsRes description: Int, count: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(rankingVoteIcon(tab)), pluralStringResource(description, count, count),
+            Modifier.size(14.dp), tint = VoteHeartRed)
+        Spacer(Modifier.width(3.dp))
+        Text(count.toString(), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
     }
 }
 

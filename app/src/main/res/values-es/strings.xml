@@ -59,6 +59,7 @@
     <string name="rankings_page">Página %1$d / %2$d</string>
     <string name="history_empty">Aún no hay canciones...</string>
     <string name="track_details">Detalles de la canción</string>
+    <string name="track_all_time">Desde siempre</string>
     <string name="track_copy">Copiar</string>
     <string name="track_clip_label">Artista - Título</string>
     <string name="track_vote_week">Tu voto de esta semana</string>

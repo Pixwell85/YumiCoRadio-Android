@@ -18,6 +18,7 @@ import net.yumicoradio.android.ratings.RankingPeriodType
 import net.yumicoradio.android.ratings.RankingTab
 import net.yumicoradio.android.ratings.RatingsApiException
 import net.yumicoradio.android.ratings.RatingsSnapshot
+import net.yumicoradio.android.ratings.TrackTotals
 import net.yumicoradio.android.ratings.VoteChoice
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -49,8 +50,11 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
     fun toggle(choice: VoteChoice) { viewModelScope.launch { repository.toggle(choice) } }
     fun clearVoteMessage() = repository.clearMessage()
 
+    /** Null when the service cannot answer: the details window simply goes without the counts. */
+    suspend fun trackTotals(trackId: String): TrackTotals? = repository.trackTotals(trackId).getOrNull()
+
     fun openRankings() {
-        _rankings.value = _rankings.value.copy(showingMyVotes = false)
+        _rankings.value = _rankings.value.copy(showingMyVotes = false).startAtCurrentPeriod()
         refreshRankings()
     }
 
@@ -191,6 +195,14 @@ internal fun RankingsUiState.advanceCurrentPeriod(
     now: Calendar = Calendar.getInstance(),
 ): RankingsUiState {
     if (page?.period?.current != true) return this
+    val currentAnchor = currentRankingAnchor(type, now)
+    return if (anchor == currentAnchor) this else copy(anchor = currentAnchor, page = null)
+}
+
+/** The anchor is set when the app starts; opening Rankings days later must show today, not that day. */
+internal fun RankingsUiState.startAtCurrentPeriod(
+    now: Calendar = Calendar.getInstance(),
+): RankingsUiState {
     val currentAnchor = currentRankingAnchor(type, now)
     return if (anchor == currentAnchor) this else copy(anchor = currentAnchor, page = null)
 }

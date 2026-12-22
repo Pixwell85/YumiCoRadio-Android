@@ -63,6 +63,7 @@ object AzuraNowPlayingParser {
                 // duration is a float on some entries (182.047347), a whole number on others
                 duration = np["duration"]?.jsonPrimitive?.doubleOrNull?.toInt() ?: 0,
                 playlist = np["playlist"]?.jsonPrimitive?.contentOrNull,
+                trackId = song.str("id").ifBlank { null },
             ),
             recent = recent,
         )

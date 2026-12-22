@@ -10,6 +10,16 @@ import kotlin.test.assertTrue
 
 class AndroidAutoLibraryPolicyTest {
     @Test
+    fun `a stopped player is dismissed only once the app is in the background`() {
+        val idle = androidx.media3.common.Player.STATE_IDLE
+        assertTrue(shouldDismissStoppedPlayer(false, idle, false, true))
+        assertFalse(shouldDismissStoppedPlayer(true, idle, false, true))
+        assertFalse(shouldDismissStoppedPlayer(false, androidx.media3.common.Player.STATE_READY, false, true))
+        assertFalse(shouldDismissStoppedPlayer(false, idle, true, true))
+        assertFalse(shouldDismissStoppedPlayer(false, idle, false, false))
+    }
+
+    @Test
     fun `legacy car browser prepares the saved station even when onConnect missed it`() {
         assertTrue(shouldPrepareBrowseSession(true, androidx.media3.common.Player.STATE_IDLE, true))
         assertFalse(shouldPrepareBrowseSession(true, androidx.media3.common.Player.STATE_READY, true))

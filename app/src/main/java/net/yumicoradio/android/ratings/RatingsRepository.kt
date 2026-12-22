@@ -62,6 +62,8 @@ class RatingsRepository(
         }
     }
 
+    suspend fun trackTotals(trackId: String): Result<TrackTotals> = runCatching { api.trackTotals(trackId) }
+
     suspend fun rankings(tab: RankingTab, type: RankingPeriodType, anchor: String, page: Int): Result<RankingPage> =
         runCatching {
             api.rankings(tab, type, anchor, page, timezone(), accounts.bearerToken(), voterTokens.loadOrCreate())

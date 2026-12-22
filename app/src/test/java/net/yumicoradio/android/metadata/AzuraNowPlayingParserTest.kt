@@ -16,6 +16,7 @@ private val LIVE = """
     "played_at": 1784269894,
     "duration": 230,
     "song": {
+      "id": "b500ea9ed75ee4121355d9e3c85f7e06",
       "art": "https://yumicoradio.net/api/station/yumi_co._radio/art/51d84aac78d2d0fc4eb43dd6-1774807290.jpg",
       "text": "Campioni d'Italia - 東京の夜",
       "artist": "Campioni d'Italia",
@@ -45,6 +46,11 @@ private val LIVE = """
 """.trimIndent()
 
 class AzuraNowPlayingParserTest {
+
+    @Test
+    fun `keeps the song id the ratings service counts votes under`() {
+        assertEquals("b500ea9ed75ee4121355d9e3c85f7e06", AzuraNowPlayingParser.parse(LIVE)!!.nowPlaying.trackId)
+    }
 
     @Test
     fun `reads now playing track with embedded artwork`() {

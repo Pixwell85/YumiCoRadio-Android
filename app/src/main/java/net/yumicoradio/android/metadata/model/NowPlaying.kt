@@ -15,6 +15,8 @@ data class NowPlaying(
     val duration: Int = 0,
     /** The playlist AzuraCast is drawing from — the schedule groups the hour by this. */
     val playlist: String? = null,
+    /** AzuraCast's song id, which the ratings service uses as its track id. */
+    val trackId: String? = null,
 ) {
     companion object { val EMPTY = NowPlaying("", "", null, 0, false) }
 }

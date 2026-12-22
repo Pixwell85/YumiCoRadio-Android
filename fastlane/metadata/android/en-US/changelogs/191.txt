@@ -1,0 +1,6 @@
+- Tap the artwork in the player to open the track details.
+- Track details now show all likes and dislikes, from the player and the rankings.
+- Rankings now always open on the current period.
+- The media player card no longer appears after restarting the phone.
+- Stopping the radio from the background now removes the media player card.
+- Fixed a blank screen at startup when the settings file is damaged.

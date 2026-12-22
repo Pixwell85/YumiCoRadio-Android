@@ -59,6 +59,7 @@
     <string name="rankings_page">Page %1$d / %2$d</string>
     <string name="history_empty">Aucun titre pour le moment...</string>
     <string name="track_details">Détails du titre</string>
+    <string name="track_all_time">Depuis toujours</string>
     <string name="track_copy">Copier</string>
     <string name="track_clip_label">Artiste - Titre</string>
     <string name="track_vote_week">Votre vote cette semaine</string>

@@ -40,8 +40,8 @@ android {
         // so building v2/v3-only keeps the reproducible build verifiable on their side.
         minSdk = 24
         targetSdk = 36
-        versionCode = 187
-        versionName = "1.0.0312"
+        versionCode = 191
+        versionName = "1.1.2312"
 
     }
 
@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.media3.ui)
     implementation(libs.androidx.lifecycle.service)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.guava)
 
     // Networking + JSON

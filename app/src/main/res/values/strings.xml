@@ -68,6 +68,7 @@
     <string name="rankings_page">Page %1$d / %2$d</string>
     <string name="history_empty">No tracks yet...</string>
     <string name="track_details">Track details</string>
+    <string name="track_all_time">All time</string>
     <string name="track_copy">Copy</string>
     <string name="track_clip_label">Artist - Title</string>
     <string name="track_vote_week">Your vote this week</string>

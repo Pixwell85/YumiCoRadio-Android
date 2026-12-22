@@ -6,6 +6,8 @@ package net.yumicoradio.android.playback
 /** Minimal boundary that makes discarding the old live connection enforceable and testable. */
 internal interface LiveStreamBackend {
     fun stop()
+    /** Called only after a deliberate Stop, never between the stop and restart of playLive(). */
+    fun stopped()
     fun pause()
     fun replaceStream()
     fun prepare()
@@ -16,7 +18,10 @@ internal interface LiveStreamBackend {
 internal class LiveStreamPlayback(private val backend: LiveStreamBackend) {
     private var transitioning = false
 
-    fun stop() = transition { backend.stop() }
+    fun stop() = transition {
+        backend.stop()
+        backend.stopped()
+    }
 
     /** Keep the session resumable across temporary interruptions; playLive still reconnects. */
     fun pause() = transition { backend.pause() }

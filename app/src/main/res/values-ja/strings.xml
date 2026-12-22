@@ -59,6 +59,7 @@
     <string name="rankings_page">%1$d / %2$d ページ</string>
     <string name="history_empty">まだ曲がありません...</string>
     <string name="track_details">楽曲の詳細</string>
+    <string name="track_all_time">開始以来</string>
     <string name="track_copy">コピー</string>
     <string name="track_clip_label">アーティスト - タイトル</string>
     <string name="track_vote_week">今週のあなたの投票</string>

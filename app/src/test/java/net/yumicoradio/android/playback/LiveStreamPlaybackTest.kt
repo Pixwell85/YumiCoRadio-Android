@@ -33,7 +33,7 @@ class LiveStreamPlaybackTest {
 
         LiveStreamPlayback(backend).stop()
 
-        assertEquals(listOf("stop"), backend.calls)
+        assertEquals(listOf("stop", "stopped"), backend.calls)
     }
 
     @Test
@@ -53,7 +53,7 @@ class LiveStreamPlaybackTest {
 
         playback.stop()
 
-        assertEquals(listOf("stop"), backend.calls)
+        assertEquals(listOf("stop", "stopped"), backend.calls)
     }
 }
 
@@ -62,6 +62,7 @@ private class RecordingLiveStreamBackend : LiveStreamBackend {
     var onStop: (() -> Unit)? = null
 
     override fun stop() { calls += "stop"; onStop?.invoke() }
+    override fun stopped() { calls += "stopped" }
     override fun pause() { calls += "pause" }
     override fun replaceStream() { calls += "replace" }
     override fun prepare() { calls += "prepare" }

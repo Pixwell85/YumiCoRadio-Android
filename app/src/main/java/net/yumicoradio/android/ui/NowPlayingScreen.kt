@@ -80,6 +80,8 @@ fun NowPlayingScreen(
 
     val context = LocalContext.current
     var showEq by remember { mutableStateOf(false) }
+    // Captured on tap, so the window keeps describing that song when the next one starts.
+    var details by remember { mutableStateOf<TrackActionTarget?>(null) }
     // Which heart was tapped last, so its LED can blink amber while that vote posts.
     var tappedLike by remember { mutableStateOf<Boolean?>(null) }
     // The vote for a new track is refreshed once, by the shell; a second request here raced it.
@@ -109,10 +111,16 @@ fun NowPlayingScreen(
             Modifier.weight(1f, fill = false)
                 .aspectRatio(1f, matchHeightConstraintsFirst = true)
                 .align(Alignment.CenterHorizontally)
-                .sunkenDeep().padding(4.dp),
+                .sunkenDeep()
+                .tappable {
+                    if (np.title.isNotBlank()) {
+                        details = TrackActionTarget(np.artist, np.title, artworkUrl = np.artworkUrl, totalsTrackId = np.trackId)
+                    }
+                }
+                .padding(4.dp),
         ) {
             AsyncImage(
-                model = np.artworkUrl, contentDescription = null,
+                model = np.artworkUrl, contentDescription = stringResource(R.string.track_details),
                 contentScale = ContentScale.Crop,
                 placeholder = painterResource(R.drawable.default_cover),
                 error = painterResource(R.drawable.default_cover),
@@ -211,6 +219,14 @@ fun NowPlayingScreen(
             onBand = { i, g -> vm.setEqBand(i, g) },
             onPreset = { vm.selectEqPreset(it) },
             onDismiss = { showEq = false },
+        )
+    }
+    details?.let { track ->
+        TrackActionsDialog(
+            track = track,
+            icon = R.drawable.ic_win_player,
+            onDismiss = { details = null },
+            loadTotals = ratingsVm::trackTotals,
         )
     }
     rating.message?.let { message ->

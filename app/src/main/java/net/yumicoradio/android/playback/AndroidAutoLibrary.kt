@@ -48,3 +48,14 @@ internal fun shouldPrepareBrowseSession(
     playbackState: Int,
     hasPlayableItem: Boolean,
 ): Boolean = isCarBrowser && playbackState == Player.STATE_IDLE && hasPlayableItem
+
+/**
+ * A stopped radio left in the background keeps its media card in the notification shade
+ * (Media3 only removes it once the playlist is empty). Drop it once nobody is looking.
+ */
+internal fun shouldDismissStoppedPlayer(
+    appVisible: Boolean,
+    playbackState: Int,
+    playWhenReady: Boolean,
+    hasItem: Boolean,
+): Boolean = !appVisible && playbackState == Player.STATE_IDLE && !playWhenReady && hasItem

@@ -52,6 +52,9 @@ class RatingsApi(
         put("choice", choice.wire)
     }, bearer, voterToken), trackId)
 
+    suspend fun trackTotals(trackId: String): TrackTotals =
+        parseTrackTotals(request("/v1/track-totals?trackId=${encode(trackId)}"), trackId)
+
     suspend fun rankings(
         tab: RankingTab,
         type: RankingPeriodType,
