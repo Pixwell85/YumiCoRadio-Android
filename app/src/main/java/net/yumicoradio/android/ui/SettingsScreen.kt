@@ -8,14 +8,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +26,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.yumicoradio.android.playback.StreamQuality
+import kotlin.math.roundToInt
+import net.yumicoradio.android.ui.components.VolumeMeterBar
 import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98Checkbox
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,19 +51,15 @@ fun ColumnScope.SettingsContent(vm: PlayerViewModel) {
     val darkMode by vm.darkMode.collectAsState()
     val desktop by vm.desktopBackground.collectAsState()
     val automaticUpdateChecks by vm.automaticUpdateChecks.collectAsState()
+    val economy by vm.displayEconomy.collectAsState()
+    val light by vm.displayLight.collectAsState()
     val miniPlayer by vm.miniPlayerVisible.collectAsState()
 
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxWidth().weight(1f).win98Scroll()) {
         Win98Fieldset(stringResource(R.string.settings_playback)) {
             Text(stringResource(R.string.settings_stream_quality), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
             Spacer(Modifier.height(2.dp))
-            StreamQuality.entries.forEach { q ->
-                Win98Radio(
-                    selected = q == quality,
-                    label = stringResource(R.string.settings_stream_option, q.kbps, if (q == StreamQuality.AAC64) "AAC" else "MP3"),
-                    onSelect = { vm.setQuality(q) },
-                )
-            }
+            StreamQualityChoice(quality, vm::setQuality)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -87,21 +84,61 @@ fun ColumnScope.SettingsContent(vm: PlayerViewModel) {
 
         Spacer(Modifier.height(10.dp))
 
+        Win98Fieldset(stringResource(R.string.settings_display)) {
+            Win98Checkbox(
+                checked = economy,
+                label = stringResource(R.string.settings_display_economy),
+                onToggle = vm::setDisplayEconomy,
+            )
+            Text(
+                stringResource(R.string.settings_display_economy_text),
+                fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim, lineHeight = 14.sp,
+            )
+            if (!economy) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.settings_display_light, light), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    VolumeMeterBar(
+                        volume = light / 200f,
+                        onVolume = { vm.setDisplayLight((it * 20).roundToInt() * 10) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Win98Button(stringResource(R.string.settings_default)) { vm.setDisplayLight(100) }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
         Win98Fieldset(stringResource(R.string.settings_updates)) {
             Win98Checkbox(
                 checked = automaticUpdateChecks,
-                label = stringResource(R.string.settings_auto_updates),
+                label = stringResource(R.string.settings_auto_updates, vm.updateSource.label),
                 onToggle = vm::setAutomaticUpdateChecks,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                stringResource(R.string.settings_auto_updates_text),
+                stringResource(R.string.settings_auto_updates_text, vm.updateSource.host),
                 fontFamily = W95FA,
                 fontSize = 10.sp,
                 color = Win98.InkDim,
                 lineHeight = 14.sp,
             )
         }
+    }
+}
+
+/** The three streams, for the settings and for the player's own key. */
+@Composable
+internal fun StreamQualityChoice(quality: StreamQuality, onSelect: (StreamQuality) -> Unit) {
+    StreamQuality.entries.forEach { q ->
+        Win98Radio(
+            selected = q == quality,
+            label = stringResource(R.string.settings_stream_option, q.kbps, if (q == StreamQuality.AAC64) "AAC" else "MP3"),
+            onSelect = { onSelect(q) },
+        )
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.viewmodel.compose.viewModel
+import net.yumicoradio.android.ui.components.win98ScrollBar
 import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98IndeterminateProgressBar
 import net.yumicoradio.android.ui.components.sunken
@@ -81,7 +83,8 @@ fun ColumnScope.HistoryContent(vm: PlayerViewModel) {
                 fontSize = 12.sp, color = Win98.InkDim, modifier = Modifier.padding(8.dp),
             )
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            val listState = rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().win98ScrollBar(listState), state = listState) {
                 // The long history is grouped under a date heading and shows only the hour on each
                 // row, as the website does; the short list keeps its own day and time label.
                 val grouped: List<Pair<String?, RecentTrack>> = if (paged != null) {

@@ -13,10 +13,11 @@ import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98Dialog
 import net.yumicoradio.android.ui.theme.W95FA
 import net.yumicoradio.android.ui.theme.Win98
+import net.yumicoradio.android.update.UpdateSource
 import net.yumicoradio.android.update.UpdateState
 
 @Composable
-fun UpdateDialog(state: UpdateState, onDismiss: () -> Unit, onOpenFdroid: () -> Unit) {
+fun UpdateDialog(state: UpdateState, source: UpdateSource, onDismiss: () -> Unit, onOpen: () -> Unit) {
     when (state) {
         is UpdateState.Available -> Win98Dialog(
             title = stringResource(R.string.update_available),
@@ -24,10 +25,10 @@ fun UpdateDialog(state: UpdateState, onDismiss: () -> Unit, onOpenFdroid: () -> 
             onDismiss = onDismiss,
             buttons = {
                 Win98Button(stringResource(R.string.update_later), onClick = onDismiss)
-                Win98Button(stringResource(R.string.update_open_fdroid), onClick = onOpenFdroid)
+                Win98Button(stringResource(R.string.update_open, source.label), onClick = onOpen)
             },
         ) {
-            DialogCopy(stringResource(R.string.update_available_text))
+            DialogCopy(stringResource(R.string.update_available_text, source.label))
         }
 
         UpdateState.UpToDate -> Win98Dialog(
@@ -36,7 +37,7 @@ fun UpdateDialog(state: UpdateState, onDismiss: () -> Unit, onOpenFdroid: () -> 
             onDismiss = onDismiss,
             buttons = { Win98Button(stringResource(R.string.ok), onClick = onDismiss) },
         ) {
-            DialogCopy(stringResource(R.string.update_none_text))
+            DialogCopy(stringResource(R.string.update_none_text, source.label))
         }
 
         is UpdateState.Error -> Win98Dialog(
@@ -46,11 +47,25 @@ fun UpdateDialog(state: UpdateState, onDismiss: () -> Unit, onOpenFdroid: () -> 
             buttons = { Win98Button(stringResource(R.string.ok), onClick = onDismiss) },
         ) {
             // The exception text is technical and English; the user gets the plain sentence.
-            DialogCopy(stringResource(R.string.update_failed_text), color = Win98.Error)
+            DialogCopy(stringResource(R.string.update_failed_text, source.label), color = Win98.Error)
         }
 
         UpdateState.Idle, UpdateState.Checking -> Unit
     }
+}
+
+/** Closing the window counts as a no; the option stays in Options. */
+@Composable
+fun UpdateQuestion(onAnswer: (Boolean) -> Unit) {
+    Win98Dialog(
+        title = stringResource(R.string.settings_updates),
+        icon = R.drawable.ic_win_info,
+        onDismiss = { onAnswer(false) },
+        buttons = {
+            Win98Button(stringResource(R.string.no), onClick = { onAnswer(false) })
+            Win98Button(stringResource(R.string.yes), onClick = { onAnswer(true) })
+        },
+    ) { DialogCopy(stringResource(R.string.update_question)) }
 }
 
 @Composable

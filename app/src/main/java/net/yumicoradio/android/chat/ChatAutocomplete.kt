@@ -99,6 +99,7 @@ object ChatAutocomplete {
         if (query.isEmpty()) return null
         val matches = colonEmotes
             .filter { inner(it.shortcut).startsWith(query, ignoreCase = true) }
+            .distinctBy { it.file } // several shortcuts can lead to the same picture
             .take(MAX)
             .map { Suggestion.Emote(it) }
         return if (matches.isEmpty()) null else Result(colon, matches)

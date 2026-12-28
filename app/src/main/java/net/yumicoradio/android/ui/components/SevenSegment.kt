@@ -38,27 +38,39 @@ object SevenSegment {
         0b1101111, // 9: a b c d f g
     )
 
-    /** Lit segments for [c], or null for anything that is not a digit. */
-    fun mask(c: Char): Int? = if (c in '0'..'9') masks[c - '0'] else null
+    /** Lit segments for [c], or null for what seven segments cannot show. */
+    fun mask(c: Char): Int? = when (c) {
+        in '0'..'9' -> masks[c - '0']
+        'A' -> 0b1110111
+        'P' -> 0b1110011
+        UNLIT -> 0
+        else -> null
+    }
+
+    /** A digit's place with nothing lit in it: counters keep the same width whatever they show. */
+    const val UNLIT = '_'
+
+    fun padded(value: Int, digits: Int): String = value.toString().padStart(digits, UNLIT)
 
     /** Width of [c] in digit-heights, so a caller can size the readout before drawing it. */
     fun advance(c: Char): Float = when (c) {
-        in '0'..'9' -> 0.62f
+        in '0'..'9', 'A', 'P', UNLIT -> 0.62f
+        'M' -> 0.82f
         ':' -> 0.3f
-        '/' -> 0.5f
+        '/', '>' -> 0.5f
         ' ' -> 0.25f
         else -> 0f
     }
 }
 
 /**
- * [text] in 7-segment digits, [height] tall. Draws digits, `:`, `/` and spaces; anything else is
- * skipped. Unlit segments show as a faint ghost, the way a real VFD's dark glass does.
+ * [text] in 7-segment digits, [height] tall. Draws digits, `:`, `/`, `>`, AM, PM and spaces;
+ * anything else is skipped. Unlit segments show as a faint ghost, the way a real VFD's dark glass does.
  */
 @Composable
-fun SevenSegmentText(text: String, color: Color, height: Dp, modifier: Modifier = Modifier) {
+fun SevenSegmentText(text: String, color: Color, height: Dp, modifier: Modifier = Modifier, description: String = text) {
     val width = height * text.sumOf { SevenSegment.advance(it).toDouble() }.toFloat()
-    Canvas(modifier.width(width).height(height).semantics { contentDescription = text }) {
+    Canvas(modifier.width(width).height(height).semantics { contentDescription = description }) {
         val h = size.height
         var x = 0f
         for (c in text) {
@@ -74,10 +86,32 @@ fun SevenSegmentText(text: String, color: Color, height: Dp, modifier: Modifier 
                     color.copy(alpha = color.alpha * 0.7f),
                     Offset(x + h * 0.38f, h * 0.1f), Offset(x + h * 0.12f, h * 0.9f), h * 0.07f,
                 )
+                c == 'M' -> drawM(x, h, color)
+                c == '>' -> {
+                    val tip = Offset(x + h * 0.36f, h * 0.5f)
+                    for (y in floatArrayOf(0.24f, 0.76f)) glowingLine(color, Offset(x + h * 0.1f, h * y), tip, h * 0.1f)
+                }
             }
             x += h * SevenSegment.advance(c)
         }
     }
+}
+
+/** Seven segments have no M: a wider place with a third stem, in the same strokes. */
+private fun DrawScope.drawM(x: Float, h: Float, color: Color) {
+    val w = h * 0.7f
+    val t = h * 0.1f
+    glowingLine(color, Offset(x + t, t / 2), Offset(x + w - t, t / 2), t)
+    for (stem in floatArrayOf(x + t / 2, x + w - t / 2)) {
+        glowingLine(color, Offset(stem, t), Offset(stem, h / 2 - t / 2), t)
+        glowingLine(color, Offset(stem, h / 2 + t / 2), Offset(stem, h - t), t)
+    }
+    glowingLine(color, Offset(x + w / 2, t * 1.5f), Offset(x + w / 2, h / 2 - t / 2), t)
+}
+
+private fun DrawScope.glowingLine(color: Color, from: Offset, to: Offset, thickness: Float) {
+    for (spread in 2 downTo 1) drawLine(color.copy(alpha = 0.10f), from, to, thickness * (1 + 1.2f * spread))
+    drawLine(color, from, to, thickness)
 }
 
 private fun DrawScope.drawDigit(x: Float, h: Float, mask: Int, lit: Color) {
@@ -96,6 +130,11 @@ private fun DrawScope.drawDigit(x: Float, h: Float, mask: Int, lit: Color) {
         Triple(Offset(x + t, half - t / 2), Size(w - 2 * t, t), 6),          // g
     )
     for ((topLeft, size, bit) in segs) {
-        drawRect(if (mask and (1 shl bit) != 0) lit else ghost, topLeft, size)
+        val on = mask and (1 shl bit) != 0
+        drawRect(if (on) lit else ghost, topLeft, size)
+        if (on) for (spread in 1..2) {
+            val r = t * 0.6f * spread
+            drawRect(lit.copy(alpha = 0.10f), topLeft - Offset(r, r), Size(size.width + 2 * r, size.height + 2 * r))
+        }
     }
 }

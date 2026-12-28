@@ -55,6 +55,13 @@ object EqualizerSpec {
     fun presetFor(gains: List<Int>): String? =
         PRESETS.entries.firstOrNull { it.value == gains }?.key
 
+    /** The preset [by] places after [current], going round; a hand-made curve starts from the first. */
+    fun presetFrom(current: String?, by: Int): String {
+        val names = PRESETS.keys.toList()
+        val at = names.indexOf(current)
+        return if (at < 0) names[if (by > 0) 0 else names.lastIndex] else names[(at + by).mod(names.size)]
+    }
+
     /**
      * The ten coefficient sets for [gains] at sample rate [fs]. Band 0 is a low shelf, band 9 a high
      * shelf, the rest peaking — the site's assignment. A zero-gain band designs to identity anyway,

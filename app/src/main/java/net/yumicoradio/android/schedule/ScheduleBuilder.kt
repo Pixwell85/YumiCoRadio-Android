@@ -152,6 +152,24 @@ object ScheduleBuilder {
     }
 
     /**
+     * The programme on air at [now], from its first to its last track in a row, or null when the
+     * timeline does not cover this moment. When the queue stops before the next programme, its start
+     * comes from the station's grid; a special that fills the rest of the queue has no known end.
+     */
+    fun current(entries: List<ScheduleEntry>, now: Long): Slot? {
+        val sorted = entries.sortedBy { it.startedAt }
+        val index = sorted.indexOfLast { it.startedAt <= now }
+        val playing = sorted.getOrNull(index) ?: return null
+        // A track may run a few seconds over its announced length before the next one is known.
+        if (now > playing.startedAt + playing.duration + 60) return null
+        var first = index
+        while (first > 0 && sorted[first - 1].program == playing.program) first--
+        val end = sorted.drop(index + 1).firstOrNull { it.program != playing.program }?.startedAt
+            ?: nextSlot(now).start.takeIf { playing.program == Program.FUTUREFUNK }
+        return Slot(playing.program, sorted[first].startedAt, end)
+    }
+
+    /**
      * The next scheduled special, from the station's fixed grid: City Pop on the hour, Vaporwave at
      * half past, Future Funk filling the rest.
      *

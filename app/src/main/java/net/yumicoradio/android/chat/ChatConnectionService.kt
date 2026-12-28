@@ -107,13 +107,13 @@ class ChatConnectionService : Service() {
                         return@collect
                     }
 
-                    val decision = ChatNotifications.advance(seen, snap.state, snap.pm, snap.mode, me)
+                    val decision = ChatNotifications.advance(seen, snap.state, snap.pm, snap.mode, me, repo.users.value)
                     seen = decision.seen
-                    // A foreground PM is already announced by the in-app ding (Shell); notifying it
-                    // too would sound twice. Public/mention notifications are left as they were.
-                    decision.toNotify
-                        .filterNot { it.isPm && yumi.isForeground }
-                        .forEach { notify(it.key, it.message, it.isPm) }
+                    val shown = ChatNotifications.toShow(
+                        decision.toNotify, me, yumi.isForeground, yumi.chatOnScreen, repo.users.value,
+                    )
+                    shown.channel?.let { notify(MESSAGE_ID, it.message, it.isPm) }
+                    shown.direct?.let { notify(DIRECT_ID, it.message, it.isPm) }
                 }
         }
     }
@@ -125,7 +125,7 @@ class ChatConnectionService : Service() {
         val nick: NickState,
     )
 
-    private fun notify(key: String, message: ChatMessage, isPm: Boolean) {
+    private fun notify(id: Int, message: ChatMessage, isPm: Boolean) {
         val manager = NotificationManagerCompat.from(this)
         if (!manager.areNotificationsEnabled()) return
         if (
@@ -144,9 +144,8 @@ class ChatConnectionService : Service() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        // Id keyed by conversation *and* sender: a public line and a PM from the same user, or two
-        // different senders in a channel, would otherwise overwrite each other's notification.
-        runCatching { manager.notify("$key|${message.user}".hashCode(), notification) }
+        // Fixed ids: each new message replaces the last of its kind instead of piling up.
+        runCatching { manager.notify(id, notification) }
     }
 
     private fun ongoingNotification(): Notification =
@@ -197,6 +196,8 @@ class ChatConnectionService : Service() {
 
     companion object {
         private const val ONGOING_ID = 4201
+        private const val MESSAGE_ID = 4202
+        private const val DIRECT_ID = 4203
         internal const val CONNECTION_CHANNEL = "chat_connection"
         internal const val MESSAGES_CHANNEL = "chat_messages"
 
@@ -208,6 +209,13 @@ class ChatConnectionService : Service() {
                 context.startService(intent)
             }
             Unit
+        }
+
+        /** Removes both message notifications, once the chat is on screen. */
+        fun clearMessages(context: Context) {
+            val manager = NotificationManagerCompat.from(context)
+            manager.cancel(MESSAGE_ID)
+            manager.cancel(DIRECT_ID)
         }
 
         fun stop(context: Context) {

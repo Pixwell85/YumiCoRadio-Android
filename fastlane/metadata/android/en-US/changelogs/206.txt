@@ -1,0 +1,8 @@
+- Redesigned hi-fi player with a new fluorescent display and four visualizers.
+- Integrated equalizer and stream selection in the player.
+- Added a power-saving display mode.
+- Added 245 emojis and a searchable emoji picker with categories.
+- Improved Live Chat notifications and image scrolling.
+- Added retro scrollbars throughout the app.
+- Added optional GitHub update checks for direct installations.
+- Various visual fixes and improvements.

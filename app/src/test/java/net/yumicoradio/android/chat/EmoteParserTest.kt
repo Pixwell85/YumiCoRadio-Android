@@ -115,4 +115,19 @@ class EmoteParserTest {
             assertEquals(emote.file, found.single().emote.file, "wrong picture for ${emote.shortcut}")
         }
     }
+
+    @Test
+    fun `every shortcut is used once and its picture ships with the app`() {
+        val names = Emotes.PALETTE.flatMap { it.also + it.shortcut }
+        assertEquals(names.size, names.toSet().size)
+        Emotes.PALETTE.forEach { assertTrue(java.io.File("src/main/assets/emotes", it.file).exists(), it.file) }
+        assertEquals("joi3_1248.png", Emotes.BY_SHORTCUT[":christmas:"]?.file)
+    }
+
+    @Test
+    fun `the search looks at every shortcut, best matches first`() {
+        assertEquals(":xmas_tree:", Emotes.search("tree").first().shortcut)
+        assertEquals(":cat:", Emotes.search("CAT").first().shortcut)
+        assertTrue(Emotes.search("zzzz").isEmpty())
+    }
 }

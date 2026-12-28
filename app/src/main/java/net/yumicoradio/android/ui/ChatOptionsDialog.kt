@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -19,8 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -87,7 +86,7 @@ fun ChatOptionsDialog(
         onDismiss = onDismiss,
         buttons = { Win98Button(stringResource(R.string.ok)) { onDismiss() } },
     ) {
-        Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+        Column(Modifier.heightIn(max = maxHeight).win98Scroll()) {
             Text(stringResource(R.string.chatopt_nick_colour), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
             Spacer(Modifier.height(6.dp))
 

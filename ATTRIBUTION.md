@@ -11,6 +11,7 @@ fork this project, these terms follow the files, not the GPL.
 | Asset | Source | Licence |
 |---|---|---|
 | `app/src/main/res/font/w95fa.otf` | **W95FA** by Alina Sava, via [FontsArena](https://fontsarena.com) | SIL Open Font License 1.1 — [full text](licenses/W95FA-OFL.txt) |
+| `app/src/main/res/font/ark_pixel_12_ja.otf` | [Ark Pixel](https://github.com/TakWolf/ark-pixel-font) 12px monospaced, 2025.03.14, unmodified, by TakWolf | SIL Open Font License 1.1, [full text](licenses/ArkPixel-OFL.txt) |
 
 ## Visual idiom
 

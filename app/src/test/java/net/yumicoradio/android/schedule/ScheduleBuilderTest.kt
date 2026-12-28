@@ -272,4 +272,25 @@ class UpcomingTest {
         // No end is known from the grid alone, so none is claimed.
         assertEquals(null, slot.end)
     }
+
+    @Test
+    fun `the programme on air runs from its first track to the next programme`() {
+        val hour = 1_798_200_000L - 1_798_200_000L % 3600
+        val entries = listOf(
+            ScheduleEntry(Program.VAPORWAVE, hour + 1800, 200),
+            ScheduleEntry(Program.FUTUREFUNK, hour + 2000, 200),
+            ScheduleEntry(Program.FUTUREFUNK, hour + 2200, 200),
+            ScheduleEntry(Program.CITYPOP, hour + 3600, 200),
+        )
+        assertEquals(
+            ScheduleBuilder.Slot(Program.FUTUREFUNK, hour + 2000, hour + 3600),
+            ScheduleBuilder.current(entries, hour + 2300),
+        )
+        // The queue ends first: the station's grid gives the end of the rotation, never of a special.
+        assertEquals(hour + 3600, ScheduleBuilder.current(entries.dropLast(1), hour + 2300)?.end)
+        assertEquals(null, ScheduleBuilder.current(entries.take(1), hour + 1900)?.end)
+        // Nothing known about this moment.
+        assertEquals(null, ScheduleBuilder.current(entries, hour + 100))
+        assertEquals(null, ScheduleBuilder.current(entries.take(1), hour + 2500))
+    }
 }

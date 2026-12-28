@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +41,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import net.yumicoradio.android.account.AccountDevice
 import net.yumicoradio.android.account.AccountProfile
@@ -87,7 +86,7 @@ fun ColumnScope.AccountContent(vm: AccountViewModel, onOpenMyVotes: () -> Unit =
     LaunchedEffect(state.session?.accountId) { vm.loadVoteCount(state.signedIn) }
 
     Column(
-        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(end = 2.dp),
+        Modifier.fillMaxWidth().weight(1f).win98Scroll().padding(end = 2.dp),
     ) {
         when {
             state.restoring -> WorkingPanel(stringResource(R.string.acc_restoring))
@@ -456,7 +455,7 @@ private fun AccountFormDialog(
             Win98Button(if (action == AccountAction.DELETE_ACCOUNT) stringResource(R.string.acc_delete_short) else stringResource(R.string.ok), enabled = !busy, onClick = ::submit)
         },
     ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = contentMax).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().heightIn(max = contentMax).win98Scroll()) {
             when (action) {
                 AccountAction.LOGIN -> {
                     AccountField(

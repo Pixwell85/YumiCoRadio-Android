@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import net.yumicoradio.android.ratings.MyVoteRow
 import net.yumicoradio.android.ratings.MyVotesFilter
@@ -182,7 +181,7 @@ private fun ColumnScope.RankingsPane(
     if (state.loading && state.page == null) {
         Win98ProgressBar(0.65f)
     }
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(end = 2.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).win98Scroll().padding(end = 2.dp)) {
         val rows = state.page?.rows.orEmpty()
         if (!state.loading && rows.isEmpty()) Win98Fieldset(stringResource(R.string.rankings_results)) { RankingText(stringResource(R.string.rankings_no_votes_period)) }
         rows.forEach { row -> RankingEntry(row, state.tab, onTrackSelected) }
@@ -216,7 +215,7 @@ private fun ColumnScope.MyVotesPane(
     )
     Spacer(Modifier.height(6.dp))
     if (state.loading && state.myVotes == null) Win98ProgressBar(0.65f)
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(end = 2.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).win98Scroll().padding(end = 2.dp)) {
         val rows = state.myVotes?.rows.orEmpty()
         if (!state.loading && rows.isEmpty()) Win98Fieldset(stringResource(R.string.rankings_tab_my_votes)) { RankingText(stringResource(R.string.rankings_no_saved_votes)) }
         rows.forEach { row -> MyVoteEntry(row, onTrackSelected) }

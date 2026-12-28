@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import net.yumicoradio.android.ui.components.win98ScrollBar
 import net.yumicoradio.android.chat.ChatScroll
 import net.yumicoradio.android.chat.ChatMediaVisibility
 import net.yumicoradio.android.chat.AudioTags
@@ -145,7 +146,7 @@ fun PmWindow(
                     } else {
                         SelectionContainer {
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().win98ScrollBar(listState),
                                 state = listState,
                                 verticalArrangement = Arrangement.Bottom,
                             ) {

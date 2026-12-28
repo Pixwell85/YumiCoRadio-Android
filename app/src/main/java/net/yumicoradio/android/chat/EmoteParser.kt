@@ -18,6 +18,9 @@ object EmoteParser {
 
     private val URL = Regex("""\b(?:https?://|www\.)\S+""", RegexOption.IGNORE_CASE)
 
+    /** Skips the several hundred shortcuts for the letters none of them starts with. */
+    private val STARTS = Emotes.SHORTCUTS_LONGEST_FIRST.map { it.first() }.toSet()
+
     fun parse(text: String): List<Token> {
         if (text.isEmpty()) return emptyList()
 
@@ -49,7 +52,7 @@ object EmoteParser {
     }
 
     /** Longest first, so `:'D` is not shredded by a shorter shortcut sharing its prefix. */
-    private fun matchAt(text: String, index: Int): Emotes.Emote? =
+    private fun matchAt(text: String, index: Int): Emotes.Emote? = if (text[index] !in STARTS) null else
         Emotes.SHORTCUTS_LONGEST_FIRST
             .firstOrNull { text.startsWith(it, index) }
             ?.let { Emotes.BY_SHORTCUT[it] }

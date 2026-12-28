@@ -46,7 +46,7 @@ import net.yumicoradio.android.ui.theme.Win98Type
  * Drawn as filled rects rather than lines: `drawLine` centres its stroke on the path, so an edge
  * line at offset 0 bleeds half outside the bounds. Rects land exactly where they are told.
  */
-private fun DrawScope.bevel(
+internal fun DrawScope.bevel(
     outerTopLeft: Color,
     outerBottomRight: Color,
     innerTopLeft: Color,

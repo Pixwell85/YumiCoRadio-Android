@@ -19,6 +19,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.yumicoradio.android.YumiApp
+import net.yumicoradio.android.ui.components.VisualizerMode
 import net.yumicoradio.android.ui.theme.DesktopBackground
 import net.yumicoradio.android.BuildConfig
 import net.yumicoradio.android.chat.ChatVideoExternalHandoffState
@@ -28,16 +29,20 @@ import net.yumicoradio.android.playback.RadioPlaybackService
 import net.yumicoradio.android.playback.StreamQuality
 import net.yumicoradio.android.metadata.model.NowPlaying
 import net.yumicoradio.android.metadata.model.RecentTrack
-import net.yumicoradio.android.update.FdroidUpdateChecker
-import net.yumicoradio.android.update.FdroidUpdateResult
+import net.yumicoradio.android.update.UpdateChecker
 import net.yumicoradio.android.update.UpdatePolicy
+import net.yumicoradio.android.update.UpdateResult
+import net.yumicoradio.android.update.UpdateSource
 import net.yumicoradio.android.update.UpdateState
+import net.yumicoradio.android.update.installerPackage
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val yumi = app as YumiApp
     private var controller: MediaController? = null
     private var binding = false
-    private val updateChecker = FdroidUpdateChecker(yumi.http)
+    private val installer = app.installerPackage()
+    val updateSource = UpdateSource.of(installer)
+    private val updateChecker = UpdateChecker(yumi.http, updateSource)
     private var updateCheckRunning = false
     private val chatVideoExternalHandoff = ChatVideoExternalHandoffState()
 
@@ -100,11 +105,34 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { yumi.prefs.setMiniPlayerVisible(visible) }
     }
 
+    val visualizer: StateFlow<VisualizerMode> =
+        yumi.prefs.visualizer.map(VisualizerMode::fromId)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, VisualizerMode.SPECTRUM)
+    val displayEconomy: StateFlow<Boolean> =
+        yumi.prefs.displayEconomy.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val displayLight: StateFlow<Int> =
+        yumi.prefs.displayLight.stateIn(viewModelScope, SharingStarted.Eagerly, 100)
+
+    fun nextVisualizer() {
+        viewModelScope.launch { yumi.prefs.setVisualizer(visualizer.value.next().id) }
+    }
+
+    fun setDisplayEconomy(on: Boolean) {
+        viewModelScope.launch { yumi.prefs.setDisplayEconomy(on) }
+    }
+
+    fun setDisplayLight(percent: Int) {
+        viewModelScope.launch { yumi.prefs.setDisplayLight(percent) }
+    }
+
     val automaticUpdateChecks: StateFlow<Boolean> =
         yumi.prefs.automaticUpdateChecks.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+
+    private val _updateQuestion = MutableStateFlow(false)
+    val updateQuestion: StateFlow<Boolean> = _updateQuestion.asStateFlow()
 
     val eqEnabled: StateFlow<Boolean> =
         yumi.prefs.eqEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -123,11 +151,22 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // The application owns the audio-thread binding; this screen only mirrors gains for its UI.
         viewModelScope.launch { yumi.prefs.eqGains.collect { _eqGains.value = it } }
         // DataStore first emits the default false, then the persisted opt-in. Only the latter may
-        // contact F-Droid, and the policy enforces the daily ceiling before any request is made.
+        // contact F-Droid or GitHub, and the policy enforces the daily ceiling before any request is made.
         viewModelScope.launch {
             automaticUpdateChecks.collect { enabled ->
                 if (enabled) checkForUpdates(manual = false)
             }
+        }
+        if (UpdateSource.needsQuestion(installer)) viewModelScope.launch {
+            _updateQuestion.value = !yumi.prefs.automaticUpdateChecks.first() && !yumi.prefs.updateQuestionAsked()
+        }
+    }
+
+    fun answerUpdateQuestion(yes: Boolean) {
+        _updateQuestion.value = false
+        viewModelScope.launch {
+            yumi.prefs.setUpdateQuestionAsked()
+            if (yes) yumi.prefs.setAutomaticUpdateChecks(true)
         }
     }
 
@@ -151,7 +190,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 if (manual) _updateState.value = UpdateState.Checking
                 yumi.prefs.setLastUpdateAttempt(now)
                 when (val result = updateChecker.check(BuildConfig.VERSION_CODE)) {
-                    is FdroidUpdateResult.Available -> {
+                    is UpdateResult.Available -> {
                         val show = manual || UpdatePolicy.shouldShowAutomatically(
                             result.versionCode,
                             yumi.prefs.dismissedUpdateCode(),
@@ -162,10 +201,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                             UpdateState.Idle
                         }
                     }
-                    FdroidUpdateResult.UpToDate -> {
+                    UpdateResult.UpToDate -> {
                         _updateState.value = if (manual) UpdateState.UpToDate else UpdateState.Idle
                     }
-                    is FdroidUpdateResult.Failure -> {
+                    is UpdateResult.Failure -> {
                         _updateState.value = if (manual) {
                             UpdateState.Error(result.message)
                         } else {

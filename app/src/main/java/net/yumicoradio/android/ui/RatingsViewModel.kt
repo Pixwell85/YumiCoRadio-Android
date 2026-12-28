@@ -6,11 +6,14 @@ package net.yumicoradio.android.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.yumicoradio.android.YumiApp
+import net.yumicoradio.android.ratings.CurrentVote
 import net.yumicoradio.android.ratings.MyVotesFilter
 import net.yumicoradio.android.ratings.MyVotesPage
 import net.yumicoradio.android.ratings.RankingPage
@@ -23,6 +26,9 @@ import net.yumicoradio.android.ratings.VoteChoice
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+
+/** As long as on the website. */
+private const val VOTE_NOTICE_MS = 8_000L
 
 data class RankingsUiState(
     val tab: RankingTab = RankingTab.LIKE,
@@ -47,7 +53,21 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
     private var loadGeneration = 0
 
     fun refreshVote() { viewModelScope.launch { repository.refreshCurrent() } }
-    fun toggle(choice: VoteChoice) { viewModelScope.launch { repository.toggle(choice) } }
+
+    /** The vote just recorded, for as long as the title line tells about it. */
+    private val _confirmedVote = MutableStateFlow<CurrentVote?>(null)
+    val confirmedVote: StateFlow<CurrentVote?> = _confirmedVote.asStateFlow()
+    private var hideConfirmed: Job? = null
+
+    fun toggle(choice: VoteChoice) {
+        viewModelScope.launch {
+            repository.toggle(choice).onSuccess { vote ->
+                hideConfirmed?.cancel()
+                _confirmedVote.value = vote
+                hideConfirmed = launch { delay(VOTE_NOTICE_MS); _confirmedVote.value = null }
+            }
+        }
+    }
     fun clearVoteMessage() = repository.clearMessage()
 
     /** Null when the service cannot answer: the details window simply goes without the counts. */

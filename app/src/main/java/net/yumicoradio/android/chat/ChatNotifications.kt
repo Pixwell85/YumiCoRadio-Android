@@ -5,6 +5,7 @@ package net.yumicoradio.android.chat
 
 import net.yumicoradio.android.chat.model.ChatChannel
 import net.yumicoradio.android.chat.model.ChatMessage
+import net.yumicoradio.android.chat.model.ChatUser
 
 /**
  * Decides which chat lines deserve a background notification — the part of
@@ -58,6 +59,7 @@ object ChatNotifications {
         pm: PmState,
         mode: NotificationMode,
         me: String,
+        users: List<ChatUser> = emptyList(),
     ): Decision {
         val seen = prevSeen.toMutableMap()
         val toNotify = mutableListOf<Pending>()
@@ -65,10 +67,33 @@ object ChatNotifications {
             val fingerprint = fingerprint(pending.message)
             if (seen[pending.key] == fingerprint) continue
             seen[pending.key] = fingerprint
-            if (NotificationPolicy.shouldNotify(pending.message, mode, me, pending.isPm)) {
+            val everyone = !pending.isPm && EveryoneMention.isCall(pending.message, users)
+            if (NotificationPolicy.shouldNotify(pending.message, mode, me, pending.isPm, everyone)) {
                 toNotify += pending
             }
         }
         return Decision(toNotify, seen)
+    }
+
+    /** What to show: the latest ordinary line, and the latest one addressed to the reader. */
+    data class Shown(val channel: Pending?, val direct: Pending?)
+
+    /**
+     * The chat keeps two notifications, each replaced by its next message: one for the channels and
+     * one for private messages and mentions, so channel chatter never hides a line meant for [me].
+     *
+     * Nothing while the chat itself is on screen. A private message while the app is open is already
+     * announced by the in-app ding (Shell); notifying it too would sound twice.
+     */
+    fun toShow(
+        pending: List<Pending>, me: String, appOpen: Boolean, chatOnScreen: Boolean, users: List<ChatUser> = emptyList(),
+    ): Shown {
+        if (chatOnScreen) return Shown(null, null)
+        val (direct, channel) = pending
+            .filterNot { it.isPm && appOpen }
+            .partition {
+                it.isPm || NotificationPolicy.mentions(it.message.text, me) || EveryoneMention.isCall(it.message, users)
+            }
+        return Shown(channel.lastOrNull(), direct.lastOrNull())
     }
 }

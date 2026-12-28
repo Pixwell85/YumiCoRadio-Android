@@ -32,6 +32,7 @@ object NotificationPolicy {
         mode: NotificationMode,
         myNickname: String,
         isPm: Boolean,
+        callsEveryone: Boolean = false,
     ): Boolean {
         if (mode == NotificationMode.NONE) return false
         // Join/quit notices and the MOTD are the server talking; in ALL mode every arrival would
@@ -41,7 +42,7 @@ object NotificationPolicy {
 
         return when (mode) {
             NotificationMode.ALL -> true
-            NotificationMode.MENTIONS -> isPm || mentions(message.text, myNickname)
+            NotificationMode.MENTIONS -> isPm || callsEveryone || mentions(message.text, myNickname)
             NotificationMode.NONE -> false
         }
     }
@@ -50,7 +51,7 @@ object NotificationPolicy {
      * A whole-word match. Without the boundaries "Shiro" would fire on "Shirokuma", making the
      * mentions mode as noisy as the all mode for anyone with a short nickname.
      */
-    private fun mentions(text: String, nickname: String): Boolean {
+    internal fun mentions(text: String, nickname: String): Boolean {
         if (nickname.isBlank()) return false
         val pattern = Regex(
             "(?<![\\p{L}\\p{N}_])${Regex.escape(nickname)}(?![\\p{L}\\p{N}_])",

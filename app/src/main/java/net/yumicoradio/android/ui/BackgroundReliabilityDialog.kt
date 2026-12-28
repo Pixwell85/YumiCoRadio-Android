@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -61,7 +60,7 @@ fun BackgroundReliabilityDialog(
         onDismiss = onDismiss,
         buttons = { Win98Button(stringResource(R.string.close)) { onDismiss() } },
     ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).win98Scroll()) {
             Section(stringResource(R.string.bg_android_battery))
             Body(stringResource(batteryExemptionSummary(batteryExemption)))
             batteryAction(batteryExemption)?.let { action ->

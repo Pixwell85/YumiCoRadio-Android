@@ -11,6 +11,15 @@ class MentionParserTest {
     private val users = listOf("Bob", "Bobby", "Yumi Co", "Shiro")
 
     @Test
+    fun `everyone is a mention of the reader only when the line calls everyone`() {
+        assertEquals(
+            listOf(MentionParser.Token.Mention("everyone", isSelf = true)),
+            MentionParser.parse("@Everyone", users, me = "Shiro", everyone = true),
+        )
+        assertEquals(listOf(MentionParser.Token.Text("@everyone")), MentionParser.parse("@everyone", users, me = "Shiro"))
+    }
+
+    @Test
     fun `plain text with no mention is one text token`() {
         assertEquals(
             listOf(MentionParser.Token.Text("hello there")),

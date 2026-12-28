@@ -31,10 +31,13 @@ private val Context.dataStore by preferencesDataStore(name = "yumi_prefs", corru
 /** Anything but a real `#rrggbb` means automatic: drawing an invalid colour crashes. */
 internal fun nickColorOrAuto(stored: String?): String = stored?.takeIf { ChatProtocol.isValidNickColor(it) }.orEmpty()
 
+private const val RECENT_EMOTES_MAX = 30
+
 class PrefsStore(private val context: Context) {
     private val qualityKey = stringPreferencesKey("stream_quality")
     private val volumeKey = floatPreferencesKey("volume")
     private val nickKey = stringPreferencesKey("chat_nick")
+    private val recentEmotesKey = stringPreferencesKey("chat_recent_emotes")
     private val notifyKey = stringPreferencesKey("chat_notify_mode")
     private val stayConnectedKey = booleanPreferencesKey("chat_stay_connected")
     private val chatSessionWantedKey = booleanPreferencesKey("chat_session_wanted")
@@ -45,6 +48,9 @@ class PrefsStore(private val context: Context) {
     private val darkModeKey = booleanPreferencesKey("dark_mode")
     private val desktopBackgroundKey = stringPreferencesKey("desktop_background")
     private val miniPlayerVisibleKey = booleanPreferencesKey("mini_player_visible")
+    private val visualizerKey = stringPreferencesKey("player_visualizer")
+    private val displayEconomyKey = booleanPreferencesKey("player_display_economy")
+    private val displayLightKey = intPreferencesKey("player_display_light")
     private val eqEnabledKey = booleanPreferencesKey("eq_enabled")
     private val eqGainsKey = stringPreferencesKey("eq_gains")
     private val chatRememberPasswordKey = booleanPreferencesKey("chat_remember_password")
@@ -52,6 +58,7 @@ class PrefsStore(private val context: Context) {
     private val reservedPasswordKey = stringPreferencesKey("chat_reserved_pw")
     private val batteryPromptDismissedKey = booleanPreferencesKey("chat_battery_prompt_dismissed")
     private val automaticUpdateChecksKey = booleanPreferencesKey("automatic_fdroid_update_checks")
+    private val updateQuestionAskedKey = booleanPreferencesKey("update_question_asked")
     private val lastUpdateAttemptKey = longPreferencesKey("last_fdroid_update_attempt")
     private val dismissedUpdateCodeKey = intPreferencesKey("dismissed_fdroid_update_code")
     private val accountTokenKey = stringPreferencesKey("account_session_token")
@@ -83,6 +90,17 @@ class PrefsStore(private val context: Context) {
 
     suspend fun setChatNick(nick: String) {
         context.dataStore.edit { it[nickKey] = nick }
+    }
+
+    /** Shortcuts of the last emotes picked, newest first. */
+    val recentEmotes: Flow<List<String>> =
+        context.dataStore.data.map { it[recentEmotesKey].orEmpty().split('\n').filter(String::isNotEmpty) }
+
+    suspend fun addRecentEmote(shortcut: String) {
+        context.dataStore.edit {
+            val recent = listOf(shortcut) + it[recentEmotesKey].orEmpty().split('\n').filter { s -> s.isNotEmpty() && s != shortcut }
+            it[recentEmotesKey] = recent.take(RECENT_EMOTES_MAX).joinToString("\n")
+        }
     }
 
     /** Defaults to mentions and PMs: every message is a lot, and nothing is a surprise. */
@@ -133,12 +151,20 @@ class PrefsStore(private val context: Context) {
         context.dataStore.edit { it[batteryPromptDismissedKey] = value }
     }
 
-    /** Explicit opt-in: false until the user enables contact with F-Droid for update checks. */
+    /** Explicit opt-in: false until the user enables contact with F-Droid or GitHub for update checks. */
     val automaticUpdateChecks: Flow<Boolean> =
         context.dataStore.data.map { it[automaticUpdateChecksKey] ?: false }
 
     suspend fun setAutomaticUpdateChecks(enabled: Boolean) {
         context.dataStore.edit { it[automaticUpdateChecksKey] = enabled }
+    }
+
+    /** The question put once to those whose installer does not follow updates. */
+    suspend fun updateQuestionAsked(): Boolean =
+        context.dataStore.data.first()[updateQuestionAskedKey] ?: false
+
+    suspend fun setUpdateQuestionAsked() {
+        context.dataStore.edit { it[updateQuestionAskedKey] = true }
     }
 
     suspend fun lastUpdateAttempt(): Long =
@@ -243,6 +269,27 @@ class PrefsStore(private val context: Context) {
 
     suspend fun setDarkMode(enabled: Boolean) {
         context.dataStore.edit { it[darkModeKey] = enabled }
+    }
+
+    /** Id of the player's visualiser; null until one is chosen. */
+    val visualizer: Flow<String?> = context.dataStore.data.map { it[visualizerKey] }
+
+    suspend fun setVisualizer(id: String) {
+        context.dataStore.edit { it[visualizerKey] = id }
+    }
+
+    /** Fewer images per second, no trails and no light in the player's display. */
+    val displayEconomy: Flow<Boolean> = context.dataStore.data.map { it[displayEconomyKey] ?: false }
+
+    suspend fun setDisplayEconomy(on: Boolean) {
+        context.dataStore.edit { it[displayEconomyKey] = on }
+    }
+
+    /** Strength of the light on the display's glass, 0 to 200 percent. */
+    val displayLight: Flow<Int> = context.dataStore.data.map { (it[displayLightKey] ?: 100).coerceIn(0, 200) }
+
+    suspend fun setDisplayLight(percent: Int) {
+        context.dataStore.edit { it[displayLightKey] = percent.coerceIn(0, 200) }
     }
 
     /** The now-playing strip above the taskbar, in windows other than the player. On by default. */

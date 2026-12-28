@@ -3,12 +3,11 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,7 +37,7 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
     val uris = LocalUriHandler.current
     val updateState by vm.updateState.collectAsState()
 
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxWidth().weight(1f).win98Scroll()) {
         Win98Fieldset("Yumi Co. Radio") {
             Text(
                 stringResource(R.string.about_welcome),
@@ -130,7 +129,7 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
             Spacer(Modifier.height(6.dp))
             Win98Button(
                 label = if (updateState is net.yumicoradio.android.update.UpdateState.Checking) {
-                    stringResource(R.string.about_checking)
+                    stringResource(R.string.about_checking, vm.updateSource.label)
                 } else {
                     stringResource(R.string.about_check_updates)
                 },

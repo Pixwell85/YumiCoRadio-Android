@@ -59,6 +59,10 @@ class YumiApp : Application(), ImageLoaderFactory {
     var isForeground: Boolean = false
         private set
 
+    // True while the Chat window is on screen: what the reader is looking at needs no notification.
+    @Volatile
+    var chatOnScreen: Boolean = false
+
     /**
      * Coil 2 does not discover its optional GIF decoders from the dependency alone. Owning the
      * singleton loader here makes the extension part of the real decode pipeline used by every

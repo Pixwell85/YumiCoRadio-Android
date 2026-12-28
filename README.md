@@ -107,8 +107,9 @@ with:
 ```
 
 The only optional network call outside the station's own servers is the update
-check against f-droid.org, which is off by default and never downloads or installs
-anything.
+check, which is off by default and never downloads or installs anything. It asks
+f-droid.org when an F-Droid client installed the app, and GitHub otherwise. In that
+second case the app offers once to turn it on.
 
 The app requests internet access and the foreground-service, notification and
 wake-lock permissions needed for playback and chat. The optional Maximum
@@ -135,6 +136,11 @@ identification only.
 **The W95FA typeface** (`app/src/main/res/font/w95fa.otf`) is by Alina Sava,
 published through [FontsArena](https://fontsarena.com) under the SIL Open Font
 License 1.1. See [`licenses/W95FA-OFL.txt`](licenses/W95FA-OFL.txt).
+
+**The Ark Pixel typeface** (`app/src/main/res/font/ark_pixel_12_ja.otf`), used for
+the dotted track names, is by [TakWolf](https://github.com/TakWolf/ark-pixel-font)
+under the SIL Open Font License 1.1. See
+[`licenses/ArkPixel-OFL.txt`](licenses/ArkPixel-OFL.txt).
 
 **The Windows 9x visual idiom** follows [98.css](https://github.com/jdan/98.css)
 (MIT). "Windows" is a trademark of Microsoft Corporation; this project is not

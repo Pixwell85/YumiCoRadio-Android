@@ -26,4 +26,5 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun start() = repo.start()
     fun stop() = repo.stop()
+    suspend fun refresh() = repo.refresh()
 }

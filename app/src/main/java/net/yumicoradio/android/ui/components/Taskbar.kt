@@ -3,8 +3,6 @@
 
 package net.yumicoradio.android.ui.components
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.yumicoradio.android.R
@@ -157,7 +156,7 @@ private fun StartButton(items: List<StartItem>) {
                 val maxHeight = with(density) { (anchorTop - gap - statusBar).coerceAtLeast(0).toDp() }
                 Box(
                     Modifier.background(Win98.Face).windowFrame().padding(3.dp)
-                        .heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                        .heightIn(max = maxHeight).win98Scroll(),
                 ) {
                     Row(Modifier.height(IntrinsicSize.Min)) {
                         StartBanner()
@@ -269,6 +268,14 @@ private fun TrayButton(@DrawableRes icon: Int, label: String, enabled: Boolean, 
 }
 
 /**
+ * A line of the strip that never changes height. Japanese letters come from a taller fallback font
+ * that ignores `lineHeight`, so the box is fixed and the text centred in it.
+ */
+@Composable
+private fun Modifier.fixedLine(height: TextUnit): Modifier =
+    height(with(LocalDensity.current) { height.toDp() }).wrapContentHeight(unbounded = true)
+
+/**
  * The mini player above the taskbar, in the 0.86 design: a raised bar with the cover, the title over
  * the artist, then a dim line with listeners and bitrate. A tap on the bar brings the player forward;
  * the controls beside it keep their own taps.
@@ -308,9 +315,20 @@ fun NowPlayingStrip(
         Column(Modifier.weight(1f).lcdWell().padding(horizontal = 6.dp, vertical = 3.dp)) {
             // Same order as the player's readout: the artist large and bold, the title under it.
             Text(artist.ifBlank { "Yumi Co. Radio" }, fontSize = 13.sp, fontFamily = W95FA, fontWeight = FontWeight.Bold,
-                color = Win98.LcdText, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = glow))
-            Text(title.ifBlank { " " }, fontSize = 11.sp, fontFamily = W95FA, color = Win98.LcdText.copy(alpha = 0.85f),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = glow))
+                color = Win98.LcdText, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(shadow = glow), modifier = Modifier.fixedLine(13.sp))
+            val heart = when (title.firstOrNull()) {
+                HEART -> R.drawable.ic_vote_heart
+                BROKEN_HEART -> R.drawable.ic_vote_heart_broken
+                else -> null
+            }
+            // Sized with the text, so the heart always fits its line.
+            val heartSize = with(LocalDensity.current) { 11.sp.toDp() }
+            Row(Modifier.fixedLine(12.sp), verticalAlignment = Alignment.CenterVertically) {
+                if (heart != null) Icon(painterResource(heart), null, Modifier.size(heartSize), tint = Win98.LcdText)
+                Text((if (heart == null) title else title.drop(1)).ifBlank { " " }, fontSize = 11.sp, fontFamily = W95FA,
+                    color = Win98.LcdText.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = glow))
+            }
             // Every light keeps its own slot, lit or not, as on the player's readout.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Indicator("▶ PLAY", playing)

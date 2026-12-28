@@ -42,7 +42,7 @@ class Win98Palette private constructor(
     val lcdText: Color,
     /** `--mp3-led-color` / `--hls-led-color`: lit LEDs, lit indicators, the progress fill. */
     val ledOn: Color,
-    /** `--led-off-color`: a dark LED still shows its red glass. */
+    /** `--led-off-color`: a dark LED still shows its coloured glass. */
     val ledOff: Color,
     /** `.rating-led-like.is-on` / `.rating-led-dislike.is-on` / `.rating-led.is-pending`. */
     val ledLike: Color,
@@ -111,10 +111,11 @@ class Win98Palette private constructor(
                 // Under a dark seed `shadow` is darker than the face, so disabled text would vanish:
                 // the invisible pagination arrows were exactly that.
                 disabledInk = if (isDark) seed.lightened(0.25) else seed.scaled(0.67),
-                // theme19 and theme22 share every value below; only the unlit LED's alpha differs.
-                lcdText = Color(0xFFA6CAF0),
-                ledOn = Color(0xFFFF0000),
-                ledOff = Color(1f, 0.2f, 0.2f, if (isDark) 0.10f else 0.15f),
+                // The display and LEDs of the site's theme23, "Star OS 99 SE v1", behind both themes.
+                lcdText = Color(0xFF74E6FF),
+                ledOn = Color(0xFFFFC94A),
+                // Dark glass on the light face, or a lit amber LED next to it would not stand out.
+                ledOff = if (isDark) Color(0xFFFFC94A).copy(alpha = 0.12f) else Color(0xFF7A6838),
                 ledLike = Color(0xFF00FF00),
                 ledDislike = Color(0xFFFF2020),
                 ledPending = Color(0xFFFFC83D),

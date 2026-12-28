@@ -31,9 +31,6 @@
 
     <!-- Player -->
     <string name="player_live">LIVE</string>
-    <string name="player_stopped">Stopped</string>
-    <string name="player_listeners">Listeners: %1$d</string>
-    <string name="player_volume_short">Vol</string>
     <string name="player_copied">Copied</string>
     <string name="player_clip_label">Now playing</string>
     <string name="player_eq_custom">Custom</string>
@@ -127,15 +124,16 @@
     <!-- Options, equalizer, updates -->
     <string name="update_available">Update available</string>
     <string name="update_later">Later</string>
-    <string name="update_open_fdroid">Open F-Droid</string>
-    <string name="update_available_text">A newer version of Yumi Co. Radio is available on F-Droid.</string>
+    <string name="update_open">Open %1$s</string>
+    <string name="update_available_text">A newer version of Yumi Co. Radio is available on %1$s.</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="update_question">This app was not installed from F-Droid. Do you want to be told when a new version comes out?\n\nThe app will then ask GitHub at most once a day. You can change this in Options.</string>
     <string name="update_none">No update available</string>
-    <string name="update_none_text">You already have the latest version available on F-Droid.</string>
+    <string name="update_none_text">You already have the latest version available on %1$s.</string>
     <string name="update_failed">Update check failed</string>
-    <string name="update_failed_text">Could not contact F-Droid.</string>
-    <string name="eq_title">Graphic Equalizer</string>
+    <string name="update_failed_text">Could not contact %1$s.</string>
     <string name="eq_enable">Equalizer</string>
-    <string name="eq_preset">Preset:</string>
     <string name="eq_presets">Presets</string>
     <string name="cancel">Cancel</string>
     <string name="settings_appearance">Appearance</string>
@@ -144,8 +142,8 @@
     <string name="settings_stream_quality">Stream quality</string>
     <string name="settings_stream_option">%1$d kbps (%2$s)</string>
     <string name="settings_updates">Updates</string>
-    <string name="settings_auto_updates">Automatically check F-Droid for updates</string>
-    <string name="settings_auto_updates_text">Off by default. When enabled, the app contacts f-droid.org at most once a day. It never downloads or installs an APK.</string>
+    <string name="settings_auto_updates">Automatically check %1$s for updates</string>
+    <string name="settings_auto_updates_text">Off by default. When enabled, the app contacts %1$s at most once a day. It never downloads or installs an APK.</string>
     <string name="settings_desktop">Desktop background</string>
     <string name="settings_theme_colour">Theme colour</string>
     <string name="settings_solid">Solid colour</string>
@@ -183,7 +181,7 @@
     <string name="about_this_app">This App</string>
     <string name="about_app_text">The official Yumi Co. Radio app: the station\'s player, its live chat and its programming schedule, in the same Windows 9x dress as the website.</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_checking">Checking F-Droid...</string>
+    <string name="about_checking">Checking %1$s...</string>
     <string name="about_check_updates">Check for updates</string>
     <string name="about_free_software">Free software under the GPLv3. No trackers, no analytics, no ads.</string>
     <string name="about_source">Source code on GitHub</string>
@@ -307,6 +305,20 @@
     <string name="users_online">Online - %1$d</string>
     <string name="users_nobody">(nobody)</string>
     <string name="emotes">Emotes</string>
+    <string name="emotes_recent">Recent</string>
+    <string name="emotes_smileys">Smileys</string>
+    <string name="emotes_gestures">Gestures and hearts</string>
+    <string name="emotes_music">Music and radio</string>
+    <string name="emotes_retro">Retro and computers</string>
+    <string name="emotes_japan">Japan</string>
+    <string name="emotes_party">Holidays and parties</string>
+    <string name="emotes_food">Food and drinks</string>
+    <string name="emotes_animals">Animals</string>
+    <string name="emotes_nature">Nature and travel</string>
+    <string name="emotes_objects">Objects and symbols</string>
+    <string name="emotes_search">Search an emoji...</string>
+    <string name="emotes_no_recent">The emojis you use will appear here.</string>
+    <string name="emotes_no_result">No emoji found.</string>
     <string name="attach">Attach a file</string>
     <string name="send">Send</string>
     <string name="pm_title">Private - %1$s</string>
@@ -512,4 +524,14 @@
     <string name="history_unavailable">Full history unavailable, showing the latest tracks.</string>
     <string name="history_page_failed">Could not load this page.</string>
     <string name="history_no_results">No results.</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_volume_notice">Volume: %1$d%%</string>
+    <string name="player_next_visualizer">Next visualizer</string>
+    <string name="settings_display">Player display</string>
+    <string name="settings_display_economy">Economy mode</string>
+    <string name="settings_display_economy_text">Fewer images per second, no trails or light. Saves battery.</string>
+    <string name="settings_display_light">Light reflections: %1$d%%</string>
+    <string name="settings_default">Default</string>
+    <string name="eq_previous_preset">Previous preset</string>
+    <string name="eq_next_preset">Next preset</string>
 </resources>

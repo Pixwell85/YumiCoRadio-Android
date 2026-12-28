@@ -3,13 +3,12 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -80,7 +79,7 @@ fun ColumnScope.ScheduleContent(schedule: ScheduleViewModel) {
     // midnight. Falls back to the station's fixed grid when the queue holds nothing ahead.
     val next = remember(entries, now / 30) { ScheduleBuilder.upcoming(entries, now) }
 
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxWidth().weight(1f).win98Scroll()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.sched_this_hour),

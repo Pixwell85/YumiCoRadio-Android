@@ -96,8 +96,9 @@ object Win98 {
 
     /** Disabled control text. Not [Shadow]: that one is darker than a dark face. */
     val DisabledInk: Color get() = palette.disabledInk
+    val IsDark: Boolean get() = palette.isDark
 
-    // ── Player VFD and LEDs (theme19 / theme22) ─────────────────────────────────────────────────
+    // ── Player VFD and LEDs (theme23) ─────────────────────────────────────────────────
     val LcdText: Color get() = palette.lcdText
     val LedOn: Color get() = palette.ledOn
     val LedOff: Color get() = palette.ledOff

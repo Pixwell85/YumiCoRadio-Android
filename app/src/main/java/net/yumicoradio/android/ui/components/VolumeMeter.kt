@@ -45,6 +45,14 @@ object VolumeMeter {
     }
 }
 
+/** The display's segments: main colour, then amber, then red. */
+internal val Normal = Color(0xFF74E6FF)
+internal val Warn = Color(0xFFFFC94A)
+internal val Peak = Color(0xFFFF4A3A)
+
+/** Unlit segments are drawn, not omitted: the whole scale stays visible, as on the site. */
+internal const val UNLIT_ALPHA = 0.15f
+
 /**
  * The volume control in the player's readout style: the VU meter's blocks in the same dark VFD well,
  * pale blue then amber then red, unlit blocks kept at 15% so the whole scale shows. Drag or tap

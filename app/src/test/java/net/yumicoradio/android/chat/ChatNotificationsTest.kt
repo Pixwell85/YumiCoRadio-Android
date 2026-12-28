@@ -5,6 +5,7 @@ package net.yumicoradio.android.chat
 
 import net.yumicoradio.android.chat.model.ChatChannel
 import net.yumicoradio.android.chat.model.ChatMessage
+import net.yumicoradio.android.chat.model.ChatUser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -99,5 +100,34 @@ class ChatNotificationsTest {
         // User flips to ALL; the same tail must not buzz for the message they missed while muted.
         val unmuted = ChatNotifications.advance(muted.seen, after, PmState(), NotificationMode.ALL, "me")
         assertTrue(unmuted.toNotify.isEmpty())
+    }
+
+    @Test
+    fun `channels and direct messages each show their latest line`() {
+        val general = ChatNotifications.Pending("ch:general", msg("Alice", "hi"), isPm = false)
+        val music = ChatNotifications.Pending("ch:music", msg("Bob", "yo"), isPm = false)
+        val mention = ChatNotifications.Pending("ch:music", msg("Bob", "hey me"), isPm = false)
+        val pm = ChatNotifications.Pending("pm:Carol", msg("Carol", "psst"), isPm = true)
+        fun show(vararg p: ChatNotifications.Pending, appOpen: Boolean = false, chatOnScreen: Boolean = false) =
+            ChatNotifications.toShow(p.toList(), "me", appOpen, chatOnScreen)
+
+        assertEquals(ChatNotifications.Shown(music, pm), show(general, music, pm))
+        assertEquals(ChatNotifications.Shown(general, mention), show(general, mention))
+        assertEquals(ChatNotifications.Shown(general, null), show(general, pm, appOpen = true))
+        assertEquals(ChatNotifications.Shown(null, null), show(general, pm, appOpen = true, chatOnScreen = true))
+    }
+
+    @Test
+    fun `everyone notifies when an admin or a moderator calls, and nobody else`() {
+        val users = listOf(ChatUser("Boss", role = "admin"), ChatUser("Mod", moderator = true), ChatUser("Bob", role = "user"))
+        fun shown(message: ChatMessage) = ChatNotifications.advance(
+            emptyMap(), stateWith(message), PmState(), NotificationMode.MENTIONS, "me", users,
+        ).toNotify.let { ChatNotifications.toShow(it, "me", appOpen = false, chatOnScreen = false, users).direct }
+
+        assertEquals("Boss", shown(msg("Boss", "hi @everyone"))?.message?.user)
+        assertEquals("Mod", shown(msg("Mod", "@everyone!"))?.message?.user)
+        assertEquals(null, shown(msg("Bob", "@everyone")))
+        assertEquals(null, shown(msg("Boss", "hello everyone")))
+        assertEquals(null, shown(msg("Boss", "@everyone").copy(type = "bot")))
     }
 }

@@ -86,33 +86,38 @@ class ScheduleRepository(
         if (pollJob != null) return
         pollJob = scope.launch(io) {
             while (isActive) {
-                // The schedule owns this snapshot request. Reusing the player's metadata would
-                // freeze the past whenever audio is paused because that poll is intentionally
-                // battery-gated by playback.
-                val snapshot = runCatching { fetchSnapshot() }.getOrNull()
-                val queue = fetchQueue()
-                val fresh = buildList {
-                    snapshot?.recent?.forEach { track ->
-                        val startedAt = track.uts ?: return@forEach
-                        add(ScheduleEntry(Program.fromPlaylist(track.playlist), startedAt, track.duration))
-                    }
-                    snapshot?.nowPlaying?.let { current ->
-                        if (current.playedAt > 0) {
-                            add(
-                                ScheduleEntry(
-                                    Program.fromPlaylist(current.playlist),
-                                    current.playedAt,
-                                    current.duration,
-                                ),
-                            )
-                        }
-                    }
-                    addAll(queue)
-                }
-                _timeline.value = observed.update(fresh, clock())
+                refresh()
                 delay(POLL_MS)
             }
         }
+    }
+
+    /** One reading, for a screen that only needs it when the track changes. */
+    suspend fun refresh() = withContext(io) {
+        // The schedule owns this snapshot request. Reusing the player's metadata would
+        // freeze the past whenever audio is paused because that poll is intentionally
+        // battery-gated by playback.
+        val snapshot = runCatching { fetchSnapshot() }.getOrNull()
+        val queue = fetchQueue()
+        val fresh = buildList {
+            snapshot?.recent?.forEach { track ->
+                val startedAt = track.uts ?: return@forEach
+                add(ScheduleEntry(Program.fromPlaylist(track.playlist), startedAt, track.duration))
+            }
+            snapshot?.nowPlaying?.let { current ->
+                if (current.playedAt > 0) {
+                    add(
+                        ScheduleEntry(
+                            Program.fromPlaylist(current.playlist),
+                            current.playedAt,
+                            current.duration,
+                        ),
+                    )
+                }
+            }
+            addAll(queue)
+        }
+        _timeline.value = observed.update(fresh, clock())
     }
 
     fun stop() {

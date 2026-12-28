@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import net.yumicoradio.android.ui.components.win98ScrollBar
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -47,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.content.ContextCompat
 import net.yumicoradio.android.chat.ChatAutocomplete
+import net.yumicoradio.android.chat.EveryoneMention
 import net.yumicoradio.android.chat.ChatEntryAction
 import net.yumicoradio.android.chat.ChatScroll
 import net.yumicoradio.android.chat.ChatMediaVisibility
@@ -456,7 +458,7 @@ private fun ColumnScope.ChatContentBody(
             // select chat text, the app did not. Links still open on tap (they are LinkAnnotations,
             // which selection leaves clickable); rows carry no other gesture to clash with.
             SelectionContainer {
-                LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                LazyColumn(Modifier.fillMaxSize().win98ScrollBar(listState), state = listState) {
                     itemsIndexed(messages) { index, msg ->
                         val messageVisible by remember(listState, index) {
                             derivedStateOf {
@@ -466,7 +468,10 @@ private fun ColumnScope.ChatContentBody(
                                 )
                             }
                         }
-                        ChatLine(msg, colors, mentionNicks = mentionNicks, me = me, badge = roster[msg.user] ?: UserRoster.Badge.NONE, onOpenLink = openLink)
+                        ChatLine(
+                            msg, colors, mentionNicks = mentionNicks, me = me, badge = roster[msg.user] ?: UserRoster.Badge.NONE,
+                            callsEveryone = EveryoneMention.isCall(msg, users), onOpenLink = openLink,
+                        )
                         MediaPreviews(
                             messageKey = "channel:${state.active.slug}:${msg.timestamp}:$index",
                             links = MediaLinks.find(msg.text),
@@ -505,8 +510,10 @@ private fun ColumnScope.ChatContentBody(
     // Inline suggestions for the @mention or :emote: being typed, above the composer. Only while
     // joined — a disconnected composer is disabled, so it must not float a suggestion bar.
     val autocomplete = remember(draft.text, users, me, channelWritable) {
-        if (channelWritable) me?.let { ChatAutocomplete.suggest(draft.text, users.map { it.nickname }, it) }
-        else null
+        if (channelWritable) me?.let {
+            val everyone = if (EveryoneMention.canCall(it, users)) listOf(EveryoneMention.NAME) else emptyList()
+            ChatAutocomplete.suggest(draft.text, everyone + users.map { user -> user.nickname }, it)
+        } else null
     }
     autocomplete?.let { ac ->
         AutocompleteBar(

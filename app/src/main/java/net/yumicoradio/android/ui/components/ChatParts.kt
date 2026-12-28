@@ -460,6 +460,7 @@ fun ChatLine(
     mentionNicks: List<String> = emptyList(),
     me: String? = null,
     badge: UserRoster.Badge = UserRoster.Badge.NONE,
+    callsEveryone: Boolean = false,
     onOpenLink: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -514,6 +515,7 @@ fun ChatLine(
         // Server notices are not conversation, so an "@name" in "X joined" must not light up.
         mentionNicks = if (serverVoiced) emptyList() else mentionNicks,
         me = me,
+        callsEveryone = callsEveryone,
         onOpenLink = onOpenLink,
         modifier = modifier,
     )
@@ -531,6 +533,7 @@ private fun EmoteText(
     bold: Boolean,
     mentionNicks: List<String> = emptyList(),
     me: String? = null,
+    callsEveryone: Boolean = false,
     onOpenLink: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -574,7 +577,7 @@ private fun EmoteText(
                             if (mentionNicks.isEmpty()) {
                                 append(value)
                             } else {
-                                MentionParser.parse(value, mentionNicks, me).forEach { m ->
+                                MentionParser.parse(value, mentionNicks, me, callsEveryone).forEach { m ->
                                     when (m) {
                                         is MentionParser.Token.Text -> append(m.value)
                                         is MentionParser.Token.Mention -> withStyle(
@@ -674,31 +677,6 @@ fun AutocompleteBar(
     }
 }
 
-/** The emote picker: the site's palette in a grid, tapping one appends its shortcut. */
-@Composable
-fun EmotePicker(onPick: (String) -> Unit, modifier: Modifier = Modifier) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(36.dp),
-        modifier = modifier.fillMaxWidth().height(160.dp)
-            .background(Win98.Sunken).sunkenDeep().padding(3.dp),
-    ) {
-        items(Emotes.PALETTE, key = { it.shortcut }) { emote ->
-            Box(
-                // No bevel: 122 emotes each framed as a button is a wall of edges, and the site's
-                // picker is plain images too.
-                Modifier.padding(2.dp).size(32.dp).tappable { onPick(emote.shortcut) },
-                contentAlignment = Alignment.Center,
-            ) {
-                AsyncImage(
-                    model = emote.assetPath,
-                    contentDescription = emote.shortcut,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
-    }
-}
-
 /** A role badge before a nickname: a bold, coloured `@` or `+`, tight against the name. */
 @Composable
 private fun RolePrefix(symbol: String, color: Color) {
@@ -735,7 +713,8 @@ fun UserListPanel(
             Text(stringResource(R.string.users_nobody), color = Win98.InkDim, fontFamily = W95FA, fontSize = 11.sp * scale)
         } else {
             // Admins, moderators, bots, voice, then the rest - the site's own order.
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            val list = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).win98ScrollBar(list), state = list) {
                 lazyItems(UserRoster.sorted(users), key = { it.nickname }) { user ->
                     // Tapping a name opens a private conversation with them - the only way in, since
                     // there is no other affordance for starting one.

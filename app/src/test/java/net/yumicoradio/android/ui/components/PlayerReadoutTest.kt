@@ -24,9 +24,39 @@ class PlayerReadoutTest {
         assertEquals(0f, SevenSegment.advance('x'))
     }
 
-    @Test fun indicator_follows_the_player_state() {
-        assertEquals(PlayerIndicator.PLAY, playerIndicator(playing = true))
-        assertEquals(PlayerIndicator.STOP, playerIndicator(playing = false))
+    @Test fun programme_hours_are_written_whole_in_segments() {
+        for (c in "02:06 > 11:31 AM PM") assert(SevenSegment.advance(c) > 0f) { "'$c' would be skipped" }
+    }
+
+    @Test fun counters_keep_their_width_with_unlit_places() {
+        assertEquals("_47", SevenSegment.padded(47, 3))
+        assertEquals("100", SevenSegment.padded(100, 3))
+        assertEquals(0, SevenSegment.mask(SevenSegment.UNLIT))
+        assertEquals(SevenSegment.advance('8'), SevenSegment.advance(SevenSegment.UNLIT))
+    }
+
+    @Test fun equalizer_bands_light_from_the_zero_line_and_follow_the_finger() {
+        val rows = 0..24
+        assertEquals(listOf(12), rows.filter { EqualizerView.lit(it, 0) })
+        assertEquals((9..12).toList(), rows.filter { EqualizerView.lit(it, 3) })
+        assertEquals((12..24).toList(), rows.filter { EqualizerView.lit(it, -12) })
+        assertEquals(12, EqualizerView.gainAt(0f))
+        assertEquals(0, EqualizerView.gainAt(0.5f))
+        assertEquals(-12, EqualizerView.gainAt(1.2f))
+    }
+
+    @Test fun preset_arrows_go_round_the_list() {
+        val spec = net.yumicoradio.android.playback.EqualizerSpec
+        assertEquals("Rock", spec.presetFrom("Flat", 1))
+        assertEquals("City Pop", spec.presetFrom("Flat", -1))
+        assertEquals("Flat", spec.presetFrom("City Pop", 1))
+        assertEquals("Flat", spec.presetFrom(null, 1))
+    }
+
+    @Test fun a_tap_goes_through_every_visualiser() {
+        assertEquals(VisualizerMode.entries.toList(), generateSequence(VisualizerMode.SPECTRUM) { it.next() }.take(4).toList())
+        assertEquals(VisualizerMode.SPECTRUM, VisualizerMode.MATRIX.next())
+        assertEquals(VisualizerMode.SPECTRUM, VisualizerMode.fromId("unknown"))
     }
 
     @Test fun buffering_counts_only_while_playback_is_wanted() {
@@ -50,5 +80,16 @@ class PlayerReadoutTest {
         assertEquals(0f, TrackTime.progress(playedAt = 100, duration = 200, nowSeconds = 50))
         assertNull(TrackTime.progress(playedAt = 0, duration = 200, nowSeconds = 50))
         assertNull(TrackTime.progress(playedAt = 100, duration = 0, nowSeconds = 150))
+    }
+
+    @Test fun a_vote_then_the_volume_take_the_place_of_the_title() {
+        val track = VfdReadout(
+            artist = "Artist", title = "Title", artworkUrl = null, playing = true, buffering = false, elapsed = null,
+            duration = null, progress = null, listeners = 1, eq = null, sleep = null, bitrate = 256, volume = 1f,
+            program = null, programTime = null,
+        )
+        assertEquals("Title", track.titleLine)
+        assertEquals("Volume: 45%", track.copy(volumeNotice = "Volume: 45%").titleLine)
+        assertEquals("Liked: Title", track.copy(volumeNotice = "Volume: 45%", voteNotice = "Liked: Title").titleLine)
     }
 }

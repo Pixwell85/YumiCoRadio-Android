@@ -24,10 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.first
 import net.yumicoradio.android.R
 import net.yumicoradio.android.YumiApp
+import net.yumicoradio.android.chat.ChatConnectionService
 import net.yumicoradio.android.chat.NotificationMode
 import net.yumicoradio.android.chat.model.NickState
 import net.yumicoradio.android.ui.components.LocalChatFontScale
@@ -43,7 +45,6 @@ import net.yumicoradio.android.ui.components.Win98Button
 import net.yumicoradio.android.ui.components.Win98Dialog
 import net.yumicoradio.android.ui.theme.Win98
 import net.yumicoradio.android.ui.theme.W95FA
-import net.yumicoradio.android.update.FdroidUpdateChecker
 import net.yumicoradio.android.ratings.VoteChoice
 
 /** Enum, not a sealed interface: rememberSaveable's autoSaver needs a Serializable value. */
@@ -224,6 +225,12 @@ fun Shell(
             }
             Screen.Chat -> {
                 val chatVm: ChatViewModel = viewModel()
+                // However the chat was reached, seeing it clears its notifications.
+                LifecycleStartEffect(app) {
+                    app.chatOnScreen = true
+                    ChatConnectionService.clearMessages(app)
+                    onStopOrDispose { app.chatOnScreen = false }
+                }
                 // Provided above the sub-view so it reaches the chat body and the PM dialog alike;
                 // every piece of chat text reads it for its size.
                 val fontSize by chatVm.chatFontSize.collectAsState()
@@ -269,8 +276,9 @@ fun Shell(
             // player, which has its own full-size deck.
             val stripShown = miniOn && screen != Screen.Player
             if (stripShown) {
+                val confirmedVote by ratingsVm.confirmedVote.collectAsState()
                 NowPlayingStrip(
-                    np.artist, np.title, np.artworkUrl, "${quality.kbps}K", playing, bufferLit,
+                    np.artist, voteNotice(confirmedVote, np.trackId) ?: np.title, np.artworkUrl, "${quality.kbps}K", playing, bufferLit,
                     onOpen = { screen = Screen.Player }, controls = controls,
                 )
             }
@@ -291,11 +299,14 @@ fun Shell(
     UpdateDialog(
         state = updateState,
         onDismiss = vm::dismissUpdateState,
-        onOpenFdroid = {
-            runCatching { uriHandler.openUri(FdroidUpdateChecker.PACKAGE_PAGE) }
+        source = vm.updateSource,
+        onOpen = {
+            runCatching { uriHandler.openUri(vm.updateSource.page) }
             vm.dismissUpdateState()
         },
     )
+    val updateQuestion by vm.updateQuestion.collectAsState()
+    if (updateQuestion) UpdateQuestion(vm::answerUpdateQuestion)
 }
 
 /**
@@ -308,9 +319,9 @@ fun Shell(
 @Composable
 private fun PlayerFrame(content: @Composable ColumnScope.(maxWindowHeight: Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The window is capped at the screen so its artwork shrinks to fit. Below 400dp of room the
-        // controls alone barely fit, so the cap stops there and the frame scrolls instead.
-        val cap = maxOf(maxHeight - 24.dp, 400.dp)
+        // The window is capped at the screen so its display shrinks to fit. Below 520dp of room the
+        // readouts and keys no longer fit, so the cap stops there and the frame scrolls instead.
+        val cap = maxOf(maxHeight - 24.dp, 520.dp)
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())

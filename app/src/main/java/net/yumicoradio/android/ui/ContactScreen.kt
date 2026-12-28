@@ -11,8 +11,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import net.yumicoradio.android.ui.components.Win98Fieldset
 import net.yumicoradio.android.ui.components.sunkenDeep
@@ -51,7 +50,7 @@ fun ColumnScope.ContactContent() {
     val uris = LocalUriHandler.current
     val context = LocalContext.current
 
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxWidth().weight(1f).win98Scroll()) {
         Win98Fieldset("Yumi Co. Radio") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(

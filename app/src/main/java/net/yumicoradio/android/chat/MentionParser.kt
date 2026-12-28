@@ -23,20 +23,22 @@ object MentionParser {
 
     private val LETTER_OR_DIGIT = Regex("[\\p{L}\\p{N}]")
 
-    fun parse(text: String, users: List<String>, me: String?): List<Token> {
-        if (text.isEmpty() || users.isEmpty()) return listOf(Token.Text(text))
+    /** With [everyone], `@everyone` is a mention too, and one of the reader. */
+    fun parse(text: String, users: List<String>, me: String?, everyone: Boolean = false): List<Token> {
+        val names = if (everyone) users + EveryoneMention.NAME else users
+        if (text.isEmpty() || names.isEmpty()) return listOf(Token.Text(text))
 
         val tokens = mutableListOf<Token>()
         val pending = StringBuilder()
         var i = 0
         while (i < text.length) {
             if (text[i] == '@') {
-                val matched = resolve(text, i, users)
+                val matched = resolve(text, i, names)
                 if (matched != null) {
                     if (pending.isNotEmpty()) {
                         tokens += Token.Text(pending.toString()); pending.clear()
                     }
-                    tokens += Token.Mention(matched, isSelf = me != null && matched.equals(me, ignoreCase = true))
+                    tokens += Token.Mention(matched, isSelf = (everyone && matched == EveryoneMention.NAME) || matched.equals(me, ignoreCase = true))
                     i += 1 + matched.length
                     continue
                 }
