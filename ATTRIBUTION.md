@@ -84,15 +84,17 @@ rest were kept as they were, deliberately: see the note under the table.
 | `ic_win_contact` | **ours** — `art/icons/ic_win_contact.svg` | ✅ Drawn for this project |
 | `ic_chat_upload` | **ours** — `art/icons/ic_chat_upload.svg` | ✅ Drawn for this project |
 | `ic_chat_quota` | **ours** — `art/icons/ic_chat_quota.svg` | ✅ Drawn for this project |
+| `ic_chat_phone` | **ours** — `art/icons/ic_chat_phone.svg` | ✅ Drawn for this project |
+| `ic_chat_song` | **ours** — `art/icons/ic_chat_song.svg` | ✅ Drawn for this project |
 | `ic_win_about` | `help.svg` (the website's chat set) | ✅ CC0 declared in-file |
 | `ic_chat_clear` | `clear_messages.svg` (the website's chat set; Inkscape docname `delete-comment.svg`) | ✅ CC0 1.0 declared in-file |
 
 **Every icon is now accounted for.** Ten carry a CC0 declaration inside their own
-file, five were drawn from scratch for this project, and one is the station's own
+file, seven were drawn from scratch for this project, and one is the station's own
 logo.
 
-The five drawn ones — the bolt, the doorway, the envelope, the paperclip and the
-pie — have their sources in [`art/icons/`](art/icons/), which also records what
+The seven drawn ones — the bolt, the doorway, the envelope, the paperclip, the pie,
+the phone and the audio CD — have their sources in [`art/icons/`](art/icons/), which also records what
 was learned about drawing in this idiom. They are drawn of the *same subjects* as
 the icons they replace, because a subject is an idea and ideas are not anyone's
 property; the drawings are deliberately different in proportion and composition.

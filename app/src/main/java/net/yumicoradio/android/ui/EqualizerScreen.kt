@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
@@ -32,7 +34,7 @@ internal fun PresetPicker(current: String?, onPick: (String) -> Unit, onDismiss:
                     name,
                     fontFamily = W95FA, fontSize = 12.sp, color = Win98.Ink,
                     fontWeight = if (name == current) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier.fillMaxWidth().tappable { onPick(name) }
+                    modifier = Modifier.fillMaxWidth().semantics { selected = name == current }.tappable { onPick(name) }
                         .padding(vertical = 8.dp, horizontal = 2.dp),
                 )
             }

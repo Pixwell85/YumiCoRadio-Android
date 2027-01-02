@@ -15,6 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -41,6 +43,7 @@ import net.yumicoradio.android.ratings.RatingsRepository
 import net.yumicoradio.android.ratings.SecureVoterTokenStore
 import net.yumicoradio.android.metadata.*
 import net.yumicoradio.android.playback.Equalizer
+import net.yumicoradio.android.widget.RadioWidget
 
 class YumiApp : Application(), ImageLoaderFactory {
     // Explicit Dispatchers.Default: the auto-away heartbeat's delay() must run on a real background
@@ -52,6 +55,9 @@ class YumiApp : Application(), ImageLoaderFactory {
     lateinit var chat: ChatRepository; private set
     lateinit var account: AccountRepository; private set
     lateinit var ratings: RatingsRepository; private set
+
+    /** Whether the radio is asked to play. The playback service writes it; the widget and the tile read it. */
+    val radioOn = MutableStateFlow(false)
 
     // True while any activity is started (app on screen). The connection service reads it to skip a
     // PM notification the user would hear twice — the in-app ding already covers a foreground PM.
@@ -140,6 +146,17 @@ class YumiApp : Application(), ImageLoaderFactory {
             applyEqGains = Equalizer::setGains,
             applyChatNickColor = chat::setNickColor,
         )
+
+        appScope.launch { prefs.chatIgnored.collect(chat::setIgnoredNames) }
+
+        // The home-screen widget follows the radio, the song, the vote, the quality and the theme.
+        appScope.launch {
+            combine(
+                radioOn, metadata.nowPlaying.map { listOf(it.artist, it.title, it.artworkUrl, it.playlist) },
+                ratings.state.map { it.currentVote?.choice }, prefs.themeChoice, combine(prefs.quality, metadata.recent, ::Pair),
+            ) { on, song, vote, theme, rest -> listOf(on, song, vote, theme, rest) }
+                .distinctUntilChanged().collectLatest { RadioWidget.refresh(this@YumiApp) }
+        }
 
         // A foreground service makes process removal less likely, not impossible. Rehydrate the
         // application-scoped repository once when Android recreates us, before any screen needs to

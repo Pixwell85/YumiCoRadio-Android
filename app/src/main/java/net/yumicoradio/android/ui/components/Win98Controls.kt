@@ -3,6 +3,9 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -73,7 +76,7 @@ fun Win98Fieldset(
             color = Win98.Ink,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.offset(x = 8.dp, y = Win98FieldsetLegendLayout.offsetYDp.dp)
+            modifier = Modifier.semantics { heading() }.offset(x = 8.dp, y = Win98FieldsetLegendLayout.offsetYDp.dp)
                 .background(Win98.Face)
                 .padding(horizontal = 4.dp),
         )
@@ -129,7 +132,7 @@ fun Win98Checkbox(
         description?.let {
             Text(
                 it,
-                fontFamily = W95FA, fontSize = 9.sp, color = Win98.InkDim, lineHeight = 12.sp,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim, lineHeight = 15.sp,
                 modifier = Modifier.padding(start = 21.dp, top = 1.dp),
             )
         }
@@ -183,14 +186,16 @@ fun Win98IndeterminateProgressBar(modifier: Modifier = Modifier) {
         ),
         label = "progress-fill",
     )
-    Win98ProgressBar(fraction, modifier)
+    Win98ProgressBar(fraction, modifier, indeterminate = true)
 }
 
 /** A determinate Win9x progress bar: chunky blue blocks in a sunken well. */
 @Composable
-fun Win98ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
+fun Win98ProgressBar(fraction: Float, modifier: Modifier = Modifier, indeterminate: Boolean = false) {
     Box(
-        modifier.fillMaxWidth().height(14.dp).background(Win98.Sunken).sunken().padding(2.dp),
+        modifier.semantics {
+            progressBarRangeInfo = if (indeterminate) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+        }.fillMaxWidth().height(14.dp).background(Win98.Sunken).sunken().padding(2.dp),
     ) {
         Box(
             Modifier.fillMaxSize().drawBehind {

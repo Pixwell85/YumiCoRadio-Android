@@ -3,6 +3,9 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -57,6 +60,7 @@ fun ColumnScope.HistoryContent(vm: PlayerViewModel) {
     val search = { historyVm.search(draft) }
     val days = remember(paged) { paged?.let { groupHistoryByDay(it.tracks) }.orEmpty() }
 
+    val searchLabel = stringResource(R.string.history_search)
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).background(Win98.Sunken).sunken().padding(horizontal = 6.dp, vertical = 8.dp)) {
             BasicTextField(
@@ -67,7 +71,7 @@ fun ColumnScope.HistoryContent(vm: PlayerViewModel) {
                 keyboardActions = KeyboardActions(onSearch = { search() }),
                 textStyle = TextStyle(color = Win98.Ink, fontFamily = W95FA, fontSize = 13.sp),
                 cursorBrush = SolidColor(Win98.Ink),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = searchLabel },
             )
         }
         Spacer(Modifier.width(4.dp))
@@ -97,7 +101,7 @@ fun ColumnScope.HistoryContent(vm: PlayerViewModel) {
                 items(grouped) { (heading, t) ->
                     if (heading != null) {
                         Text(heading, fontFamily = W95FA, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            color = Win98.Ink, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp))
+                            color = Win98.Ink, modifier = Modifier.semantics { heading() }.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp))
                     }
                     Row(
                         Modifier.fillMaxWidth().tappable { selected = t }.padding(4.dp),
@@ -120,7 +124,7 @@ fun ColumnScope.HistoryContent(vm: PlayerViewModel) {
                         Spacer(Modifier.width(6.dp))
                         Text(
                             if (paged != null) t.playlist.orEmpty() else PlayedTime.label(t.uts, System.currentTimeMillis()),
-                            fontSize = 10.sp, color = Win98.InkDim,
+                            fontSize = 11.sp, color = Win98.InkDim,
                         )
                     }
                 }
@@ -139,7 +143,7 @@ fun ColumnScope.HistoryContent(vm: PlayerViewModel) {
         if (history.loading) {
             Win98IndeterminateProgressBar()
         } else status?.let {
-            Text(stringResource(it), fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim, maxLines = 1)
+            Text(stringResource(it), fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim, maxLines = 1)
         }
     }
     if (paged != null) {

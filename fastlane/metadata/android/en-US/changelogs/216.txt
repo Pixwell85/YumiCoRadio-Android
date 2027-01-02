@@ -1,0 +1,7 @@
+- Three home-screen widgets: the player's display, a classic window and a mini player.
+- Eleven themes and your own colours, to save and share.
+- New Options windows with tabs, OK, Cancel and Apply.
+- Live Chat: messages from the past 24 hours, replies, an ignore list and song sharing.
+- Cancel an upload while it is being sent.
+- Quick settings button to play or stop the radio.
+- Larger small text and better screen reader support.

@@ -276,6 +276,11 @@ class ChatRepository(
             val msg = ChatProtocol.parseMessage(json)?.withArrivalOrder() ?: return@on
             on { _state.update { it.received(msg) } }
         }
+        s.on("chat-history") { args ->
+            val json = args.firstOrNull() as? JSONObject ?: return@on
+            val recent = ChatProtocol.parseHistory(json).map { it.withArrivalOrder() }
+            on { _state.update { it.receivedHistory(recent, texts.historyNotice()) } }
+        }
         s.on("presence") { args ->
             val json = args.firstOrNull() as? JSONObject ?: return@on
             val msg = ChatProtocol.parsePresence(json, texts)?.withArrivalOrder() ?: return@on
@@ -286,6 +291,7 @@ class ChatRepository(
             val list = ChatProtocol.parseUserList(arr)
             on {
                 _users.value = list
+                applyIgnored()
                 _pm.update { it.updatedRoster(list.map { user -> user.nickname }.toSet()) }
                 // The list carries each user's own colour pick; keep the map in step with it.
                 _colors.update { it + list.mapNotNull { u -> u.color?.let { u.nickname to it } } }
@@ -324,6 +330,7 @@ class ChatRepository(
             val text = json.optString("text").takeIf { it.isNotEmpty() } ?: return@on
             val type = json.optString("type").ifEmpty { "user" }
             on {
+                if (from.lowercase() in _state.value.ignored) return@on
                 val active = _state.value.active
                 _pm.update { it.received(from, ChatMessage(from, text, type, active)) }
                 _pmSound.tryEmit(Unit)
@@ -535,11 +542,26 @@ class ChatRepository(
         _nick.value = NickState.Joined(previousNick)
     }
 
-    fun send(text: String) {
+    /** Nicknames the user chose to ignore, as saved on this device. */
+    @Volatile
+    private var ignoredNames: Set<String> = emptySet()
+
+    fun setIgnoredNames(names: Set<String>) {
+        ignoredNames = names
+        on { applyIgnored() }
+    }
+
+    /** Admins and moderators stay visible: their messages can be about the rules. */
+    private fun applyIgnored() {
+        val staff = _users.value.filter(ModerationPolicy::canModerate).map { it.nickname.lowercase() }.toSet()
+        _state.update { it.copy(ignored = ignoredNames.map(String::lowercase).toSet() - staff) }
+    }
+
+    fun send(text: String, type: String = "user", replyTo: String? = null) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || !_state.value.active.writable) return
         presence.markActivity()
-        socket?.emit("send-message", ChatProtocol.messagePayload(trimmed))
+        socket?.emit("send-message", ChatProtocol.messagePayload(trimmed, type, replyTo))
     }
 
     /**

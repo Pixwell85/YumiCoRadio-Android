@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import net.yumicoradio.android.ui.theme.Win98
 import kotlin.math.roundToInt
 
 /**
@@ -44,11 +45,6 @@ object VolumeMeter {
         else -> Tier.RED
     }
 }
-
-/** The display's segments: main colour, then amber, then red. */
-internal val Normal = Color(0xFF74E6FF)
-internal val Warn = Color(0xFFFFC94A)
-internal val Peak = Color(0xFFFF4A3A)
 
 /** Unlit segments are drawn, not omitted: the whole scale stays visible, as on the site. */
 internal const val UNLIT_ALPHA = 0.15f
@@ -102,9 +98,9 @@ private fun DrawScope.drawVolumeBlocks(v: Float) {
     val lit = VolumeMeter.litSegments(v)
     for (i in 0 until n) {
         val colour = when (VolumeMeter.tier(i)) {
-            VolumeMeter.Tier.GREEN -> Normal
-            VolumeMeter.Tier.ORANGE -> Warn
-            VolumeMeter.Tier.RED -> Peak
+            VolumeMeter.Tier.GREEN -> Win98.LcdText
+            VolumeMeter.Tier.ORANGE -> Win98.LcdAccent
+            VolumeMeter.Tier.RED -> Win98.LcdPeak
         }
         drawRect(colour, Offset(i * (segWidth + gap), 0f), Size(segWidth, size.height), alpha = if (i < lit) 1f else UNLIT_ALPHA)
     }

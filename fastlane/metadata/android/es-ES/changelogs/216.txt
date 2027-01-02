@@ -1,0 +1,7 @@
+- Tres widgets para la pantalla de inicio: pantalla del reproductor, ventana clásica y minirreproductor.
+- Once temas y tus propios colores, para guardar y compartir.
+- Nuevas ventanas de opciones con pestañas, OK, Cancelar y Aplicar.
+- Chat: mensajes de las últimas 24 horas, respuestas, personas ignoradas y canción compartida.
+- Puedes cancelar un envío en curso.
+- Botón de ajustes rápidos para iniciar o detener la radio.
+- Textos pequeños más grandes.

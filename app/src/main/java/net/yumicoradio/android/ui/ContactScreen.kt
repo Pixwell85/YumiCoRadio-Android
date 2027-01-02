@@ -203,7 +203,7 @@ private fun ContactItem(
             )
             Text(
                 description,
-                fontFamily = W95FA, fontSize = Win98Type.Small, color = Win98.InkDim,
+                fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.InkDim,
                 lineHeight = Win98Type.BodyLineHeight,
             )
         }

@@ -62,6 +62,7 @@ fun PmWindow(
     onUpload: () -> Unit,
     uploading: Boolean,
     uploadProgress: UploadClient.Progress?,
+    onCancelUpload: () -> Unit,
     fetchAudioTags: (suspend (String) -> AudioTags?)? = null,
     staged: ChatViewModel.StagedUpload? = null,
     onClearStaged: () -> Unit = {},
@@ -241,7 +242,7 @@ fun PmWindow(
 
                 if (uploading) {
                     Spacer(Modifier.height(6.dp))
-                    UploadProgress(uploadProgress)
+                    UploadProgress(uploadProgress, onCancel = onCancelUpload)
                 }
             }
         }

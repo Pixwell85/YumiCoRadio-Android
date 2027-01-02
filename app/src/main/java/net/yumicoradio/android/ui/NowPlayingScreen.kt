@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.semantics.selected
 import java.util.Date
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -214,6 +215,7 @@ fun NowPlayingScreen(
             // Held down while its panel is open; the LED still tells whether the equalizer is on.
             Box(
                 key.led(if (eqEnabled) LedState.ON else LedState.OFF).background(if (eqOpen) Win98.FaceLit else Win98.Face)
+                    .semantics { selected = eqOpen }
                     .then(if (eqOpen) Modifier.sunkenDeep().tappable { eqOpen = false } else Modifier.pressable { eqOpen = true }),
                 contentAlignment = Alignment.Center,
             ) { KeyLabel("EQ") }
@@ -274,7 +276,10 @@ internal fun voteNotice(vote: CurrentVote?, trackId: String?): String? {
 /** Copies "artist - title" to the clipboard for a search or a share, as the website's readout does. */
 private fun copyTrack(context: android.content.Context, artist: String, title: String) {
     val text = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - ")
-    if (text.isBlank()) return
+    if (text.isNotBlank()) copyText(context, text)
+}
+
+internal fun copyText(context: android.content.Context, text: String) {
     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText(context.getString(R.string.player_clip_label), text))
     // Android 13+ shows its own "copied" chip; a Toast on top of it would just double up.
@@ -302,7 +307,7 @@ private fun VoteButton(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier.background(Win98.Face).pressable { if (enabled) onClick() },
+        modifier.background(Win98.Face).pressable(enabled, onClick).semantics { selected = active },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

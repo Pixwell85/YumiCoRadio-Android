@@ -258,7 +258,7 @@ private class VfdEngine(private val face: Typeface, private val dots: Typeface, 
     }
 }
 
-private fun averageColours(drawable: Drawable): IntArray? = runCatching {
+internal fun averageColours(drawable: Drawable): IntArray? = runCatching {
     val side = 32
     val small = drawable.toBitmap(side, side, Bitmap.Config.ARGB_8888)
     val pixels = IntArray(side * side).also { small.getPixels(it, 0, side, 0, 0, side, side) }
@@ -298,11 +298,11 @@ fun VfdGlass(
     val context = LocalContext.current
     val density = LocalDensity.current
     val main = Win98.LcdText
-    val led = Win98.LedOn
-    val engine = remember(density.density) {
+    val led = Win98.LcdAccent
+    val engine = remember(density.density, Win98.palette) {
         val face = ResourcesCompat.getFont(context, R.font.w95fa) ?: Typeface.MONOSPACE
         val dots = ResourcesCompat.getFont(context, R.font.ark_pixel_12_ja) ?: face
-        VfdEngine(face, dots, density.density, VfdColors(main.toArgb(), led.toArgb(), Peak.toArgb(), LcdBg.toArgb()))
+        VfdEngine(face, dots, density.density, VfdColors(main.toArgb(), led.toArgb(), Win98.LcdPeak.toArgb(), LcdBg.toArgb()))
     }
     SideEffect { engine.readout = readout; engine.settings = settings; engine.bands = equalizer }
     LaunchedEffect(engine, readout, settings, equalizer?.enabled, equalizer?.gains) { engine.wake.trySend(Unit) }
@@ -640,7 +640,7 @@ private fun ProgressLine(fraction: Float?, track: Color, fill: Color) {
 }
 
 /** Light, frame and sheen, over everything behind the glass. */
-private fun DrawScope.drawGlass(light: GlassLight?) {
+internal fun DrawScope.drawGlass(light: GlassLight?) {
     if (light != null) drawIntoCanvas { light.draw(it.nativeCanvas) }
 
     // The rim of the display: dark moulding that picks up the light of the segments nearby.

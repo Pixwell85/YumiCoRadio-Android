@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -324,7 +326,7 @@ private fun PeriodStrip(labels: List<String>, selected: Int, onSelect: (Int) -> 
         labels.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 34.dp)
+                Modifier.weight(1f).heightIn(min = 34.dp).semantics { this.selected = on }
                     .background(if (on) Win98.FaceLit else Win98.Face)
                     .then(if (on) Modifier.sunkenDeep().tappable { } else Modifier.pressable { onSelect(i) }),
                 contentAlignment = Alignment.Center,

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.yumicoradio.android.YumiApp
+import net.yumicoradio.android.chat.ChatCommand
 import net.yumicoradio.android.chat.ChatFontSize
 import net.yumicoradio.android.chat.ChatStatus
 import net.yumicoradio.android.chat.NotificationMode
@@ -116,12 +117,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 is UploadClient.Result.Failure -> repo.showNotice(result.message)
+
+                UploadClient.Result.Cancelled ->
+                    repo.showNotice(getApplication<Application>().getString(net.yumicoradio.android.R.string.upload_cancelled))
             }
             _uploading.value = false
             _uploadProgress.value = null
             releaseTransferHold()
         }
     }
+
+    fun cancelUpload() = uploads.cancel()
 
     /** A picked file held above the composer, awaiting send — [target] is null for the channel, a
      *  nickname for a PM. Mirrors the website's staging bar rather than firing off the pick at once. */
@@ -170,11 +176,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
      * Sends the staged file. A typed message goes first as its own line (as on the website), then
      * the file uploads to the same target. No-op when nothing is staged.
      */
-    fun sendStaged(text: String) {
+    fun sendStaged(text: String, replyTo: String? = null) {
         val s = _staged.value ?: return
         val msg = text.trim()
         if (msg.isNotEmpty()) {
-            if (s.target != null) repo.sendPm(s.target, msg) else repo.send(msg)
+            if (s.target != null) repo.sendPm(s.target, msg) else repo.send(msg, replyTo = replyTo)
         }
         _staged.value = null
         upload(s.uri, s.target)
@@ -350,7 +356,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun cancelReservePassword(previousNick: String) = repo.cancelReservePassword(previousNick)
-    fun send(text: String) = repo.send(text)
+    fun send(line: ChatCommand.Say, replyTo: String? = null) = repo.send(line.text, line.type, replyTo)
+
+    val ignored: StateFlow<Set<String>> =
+        yumi.prefs.chatIgnored.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun setIgnored(nickname: String, ignored: Boolean) {
+        viewModelScope.launch { yumi.prefs.setChatIgnored(nickname, ignored) }
+    }
+
+    fun showNotice(text: String) = repo.showNotice(text)
     fun switchChannel(channel: ChatChannel) = repo.switchChannel(channel)
 
     fun clearPublicHistory() = repo.clearPublicHistory()

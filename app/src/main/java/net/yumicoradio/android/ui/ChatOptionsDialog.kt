@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.semantics.selected
 import net.yumicoradio.android.ui.components.win98Scroll
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
@@ -21,7 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,162 +44,184 @@ import net.yumicoradio.android.ui.components.Win98Checkbox
 import net.yumicoradio.android.ui.components.Win98Dialog
 import net.yumicoradio.android.ui.components.Win98Radio
 import net.yumicoradio.android.ui.components.pressable
-import net.yumicoradio.android.ui.components.sunken
-import net.yumicoradio.android.ui.components.tappable
+import net.yumicoradio.android.ui.components.Win98Fieldset
+import net.yumicoradio.android.ui.components.Win98Tabs
+import net.yumicoradio.android.ui.components.sunkenDeep
 import net.yumicoradio.android.ui.theme.W95FA
 import net.yumicoradio.android.ui.theme.Win98
 
+/** Everything the chat's Options set, as one value: edited as a draft, applied by OK or Apply. */
+data class ChatOptions(
+    /** `#rrggbb`, or `""` for automatic. */
+    val nickColor: String,
+    val fontSize: ChatFontSize,
+    val timestamps: Boolean,
+    val separatePresence: Boolean,
+    val notify: NotificationMode,
+    val stayConnected: Boolean,
+    val rememberPassword: Boolean,
+)
+
 /**
- * The chat's "Options" dialog. For now it holds one thing — the nickname-colour picker — but it is
- * named for the window it mirrors on the site, so more chat options can move in later.
- *
- * [selected] is the current override (`""` = Auto). [nick] is the name shown in the live preview.
- * [onPick] fires on every swatch tap so the preview and the chat update at once; [onDismiss] closes.
+ * The chat's Options, a property sheet like the app's own: two pages, and OK, Cancel and Apply under
+ * them. [nick] is the name shown in the live preview. The two windows opened from here change things
+ * at once and stack over this one.
  */
 @Composable
 fun ChatOptionsDialog(
-    selected: String,
+    saved: ChatOptions,
     nick: String,
-    rememberPassword: Boolean,
-    onToggleRemember: (Boolean) -> Unit,
     showReserved: Boolean,
-    notifyMode: NotificationMode,
-    onNotify: (NotificationMode) -> Unit,
-    fontSize: ChatFontSize,
-    onFontSize: (ChatFontSize) -> Unit,
-    showTimestamps: Boolean,
-    onToggleTimestamps: (Boolean) -> Unit,
-    separatePresenceActivity: Boolean,
-    onToggleSeparatePresence: (Boolean) -> Unit,
-    stayConnected: Boolean,
-    onToggleStay: (Boolean) -> Unit,
     batteryExemption: BatteryExemption,
     notificationAccess: NotificationAccess,
     onOpenBackgroundReliability: () -> Unit,
-    onPick: (String) -> Unit,
+    ignoredCount: Int,
+    onOpenIgnored: () -> Unit,
+    onApply: (ChatOptions) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // Every chat option lives here now, so the list outgrows one screen — cap it and scroll, with OK
-    // pinned below.
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
-    Win98Dialog(
-        title = stringResource(R.string.chatopt_title),
-        onDismiss = onDismiss,
-        buttons = { Win98Button(stringResource(R.string.ok)) { onDismiss() } },
-    ) {
-        Column(Modifier.heightIn(max = maxHeight).win98Scroll()) {
-            Text(stringResource(R.string.chatopt_nick_colour), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
-            Spacer(Modifier.height(6.dp))
+    var draft by remember { mutableStateOf(saved) }
+    var tab by remember { mutableIntStateOf(0) }
+    var askToApply by remember { mutableStateOf(false) }
+    val pending = draft != saved
+    val title = stringResource(R.string.chatopt_title)
 
-            // Live preview: the name the way the chat will draw it.
-            val previewName = nick.ifBlank { stringResource(R.string.chatopt_you) }
-            val previewColor = Color(
-                (if (selected.isBlank()) NickColors.forNick(previewName) else selected).toColorInt(),
-            )
-            Row(
-                Modifier.fillMaxWidth().sunken().padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.chatopt_preview), fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
-                Spacer(Modifier.width(8.dp))
-                Text("<$previewName>", fontFamily = W95FA, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = previewColor)
-            }
-            Spacer(Modifier.height(8.dp))
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Auto first, as on the site: no override, hash-derived colour.
-                AutoChip(isSelected = selected.isBlank(), onClick = { onPick("") })
-                NickColors.NAMED.forEach { (hex, name) ->
-                    Swatch(
-                        color = Color(hex.toColorInt()),
-                        name = name,
-                        isSelected = selected.equals(hex, ignoreCase = true),
-                        onClick = { onPick(hex) },
-                    )
+    Win98Dialog(title = title, onDismiss = { if (pending) askToApply = true else onDismiss() }) {
+        Win98Tabs(
+            labels = listOf(stringResource(R.string.chatopt_tab_display), stringResource(R.string.chatopt_tab_connection)),
+            selected = tab,
+            onSelect = { tab = it },
+            // One height for both pages: the window must not jump from one to the other.
+            modifier = Modifier.height((LocalConfiguration.current.screenHeightDp * 0.62f).dp).weight(1f, fill = false),
+        ) {
+            key(tab) {
+                Column(Modifier.fillMaxWidth().weight(1f).win98Scroll()) {
+                    if (tab == 0) DisplayPage(draft, nick) { draft = it }
+                    else ConnectionPage(draft, showReserved, batteryExemption, notificationAccess, onOpenBackgroundReliability, ignoredCount, onOpenIgnored) { draft = it }
                 }
             }
+        }
+        Spacer(Modifier.height(10.dp))
+        SheetButtons(pending, onOk = { if (pending) onApply(draft); onDismiss() }, onCancel = onDismiss, onApply = { onApply(draft) })
+    }
+    if (askToApply) ApplyChangesQuestion(
+        title, onYes = { onApply(draft); onDismiss() }, onNo = onDismiss, onCancel = { askToApply = false },
+    )
+}
 
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.chatopt_notify), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
-            Spacer(Modifier.height(2.dp))
-            NotificationMode.entries.forEach { mode ->
-                Win98Radio(
-                    selected = mode == notifyMode,
-                    label = stringResource(mode.label),
-                    onSelect = { onNotify(mode) },
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.chatopt_text_size), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
-            Spacer(Modifier.height(2.dp))
-            ChatFontSize.entries.forEach { size ->
-                Win98Radio(
-                    selected = size == fontSize,
-                    label = stringResource(size.label),
-                    onSelect = { onFontSize(size) },
-                )
-            }
-
-            Spacer(Modifier.height(8.dp))
-            Win98Checkbox(
-                checked = showTimestamps,
-                label = stringResource(R.string.chatopt_timestamps),
-                description = stringResource(R.string.chatopt_timestamps_text),
-                onToggle = onToggleTimestamps,
-            )
-
-            Spacer(Modifier.height(8.dp))
-            Win98Checkbox(
-                checked = separatePresenceActivity,
-                label = stringResource(R.string.chatopt_activity),
-                description = stringResource(R.string.chatopt_activity_text),
-                onToggle = onToggleSeparatePresence,
-            )
-
-            Spacer(Modifier.height(8.dp))
-            Win98Checkbox(
-                checked = stayConnected,
-                label = stringResource(R.string.chatopt_stay),
-                description = stringResource(R.string.chatopt_stay_text),
-                onToggle = onToggleStay,
-            )
-            Spacer(Modifier.height(6.dp))
-            // Only a live problem when the user actually wants a background connection; with "Stay
-            // connected" off, being non-exempt is moot, so it is not dressed as a warning.
-            val atRisk = stayConnected &&
-                (batteryExemption != BatteryExemption.ALLOWED || notificationAccess.needsAttention)
-            Column(
-                Modifier.fillMaxWidth().tappable { onOpenBackgroundReliability() }.padding(vertical = 4.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(if (atRisk) R.string.chatopt_reliability_risk else R.string.chatopt_reliability),
-                        fontFamily = W95FA, fontSize = 11.sp,
-                        color = if (atRisk) Win98.Error else Win98.Ink,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(stringResource(R.string.chatopt_set_up), fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
-                }
-                Text(
-                    stringResource(backgroundReliabilitySummary(stayConnected, batteryExemption, notificationAccess)),
-                    fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim,
-                )
-            }
-
-            // Only a reserved nickname has a password to remember; hide the section for everyone else.
-            if (showReserved) {
-                Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.chatopt_reserved), fontFamily = W95FA, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Win98.Ink)
-                Win98Checkbox(
-                    checked = rememberPassword,
-                    label = stringResource(R.string.nick_remember),
-                    onToggle = onToggleRemember,
-                    description = stringResource(R.string.nick_remember_text),
+@Composable
+private fun DisplayPage(now: ChatOptions, nick: String, onChange: (ChatOptions) -> Unit) {
+    Win98Fieldset(stringResource(R.string.chatopt_nick_colour)) {
+        // Live preview: the name the way the chat will draw it.
+        val previewName = nick.ifBlank { stringResource(R.string.chatopt_you) }
+        val previewColor = Color((if (now.nickColor.isBlank()) NickColors.forNick(previewName) else now.nickColor).toColorInt())
+        Row(
+            Modifier.fillMaxWidth().background(Win98.Sunken).sunkenDeep().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.chatopt_preview), fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
+            Spacer(Modifier.width(8.dp))
+            Text("<$previewName>", fontFamily = W95FA, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = previewColor)
+        }
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Auto first, as on the site: no override, hash-derived colour.
+            AutoChip(isSelected = now.nickColor.isBlank(), onClick = { onChange(now.copy(nickColor = "")) })
+            NickColors.NAMED.forEach { (hex, name) ->
+                Swatch(
+                    color = Color(hex.toColorInt()),
+                    name = name,
+                    isSelected = now.nickColor.equals(hex, ignoreCase = true),
+                    onClick = { onChange(now.copy(nickColor = hex)) },
                 )
             }
         }
     }
+    Spacer(Modifier.height(10.dp))
+    Win98Fieldset(stringResource(R.string.chatopt_text_size)) {
+        ChatFontSize.entries.forEach { size ->
+            Win98Radio(size == now.fontSize, stringResource(size.label), onSelect = { onChange(now.copy(fontSize = size)) })
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Win98Fieldset(stringResource(R.string.chatopt_messages)) {
+        Win98Checkbox(
+            checked = now.timestamps,
+            label = stringResource(R.string.chatopt_timestamps),
+            description = stringResource(R.string.chatopt_timestamps_text),
+            onToggle = { onChange(now.copy(timestamps = it)) },
+        )
+        Win98Checkbox(
+            checked = now.separatePresence,
+            label = stringResource(R.string.chatopt_activity),
+            description = stringResource(R.string.chatopt_activity_text),
+            onToggle = { onChange(now.copy(separatePresence = it)) },
+        )
+    }
+}
+
+@Composable
+private fun ConnectionPage(
+    now: ChatOptions,
+    showReserved: Boolean,
+    batteryExemption: BatteryExemption,
+    notificationAccess: NotificationAccess,
+    onOpenBackgroundReliability: () -> Unit,
+    ignoredCount: Int,
+    onOpenIgnored: () -> Unit,
+    onChange: (ChatOptions) -> Unit,
+) {
+    Win98Fieldset(stringResource(R.string.chatopt_notify)) {
+        NotificationMode.entries.forEach { mode ->
+            Win98Radio(mode == now.notify, stringResource(mode.label), onSelect = { onChange(now.copy(notify = mode)) })
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Win98Fieldset(stringResource(R.string.chatopt_background)) {
+        Win98Checkbox(
+            checked = now.stayConnected,
+            label = stringResource(R.string.chatopt_stay),
+            description = stringResource(R.string.chatopt_stay_text),
+            onToggle = { onChange(now.copy(stayConnected = it)) },
+        )
+        Spacer(Modifier.height(6.dp))
+        // Only a live problem when the user actually wants a background connection; with "Stay
+        // connected" off, being non-exempt is moot, so it is not dressed as a warning.
+        val atRisk = now.stayConnected &&
+            (batteryExemption != BatteryExemption.ALLOWED || notificationAccess.needsAttention)
+        Text(
+            stringResource(if (atRisk) R.string.chatopt_reliability_risk else R.string.chatopt_reliability),
+            fontFamily = W95FA, fontSize = 11.sp, color = if (atRisk) Win98.Error else Win98.Ink,
+        )
+        Text(
+            stringResource(backgroundReliabilitySummary(now.stayConnected, batteryExemption, notificationAccess)),
+            fontFamily = W95FA, fontSize = 11.sp, lineHeight = 15.sp, color = Win98.InkDim,
+        )
+        ButtonLine(stringResource(R.string.chatopt_set_up), onOpenBackgroundReliability)
+    }
+    if (ignoredCount > 0) {
+        Spacer(Modifier.height(10.dp))
+        Win98Fieldset(stringResource(R.string.chat_ignored_title)) {
+            ButtonLine(stringResource(R.string.chatopt_ignored_list, ignoredCount), onOpenIgnored)
+        }
+    }
+    // Only a reserved nickname has a password to remember; hide the section for everyone else.
+    if (showReserved) {
+        Spacer(Modifier.height(10.dp))
+        Win98Fieldset(stringResource(R.string.chatopt_reserved)) {
+            Win98Checkbox(
+                checked = now.rememberPassword,
+                label = stringResource(R.string.nick_remember),
+                onToggle = { onChange(now.copy(rememberPassword = it)) },
+                description = stringResource(R.string.nick_remember_text),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ButtonLine(label: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) { Win98Button(label, onClick = onClick) }
 }
 
 /** A colour cell; the selected one wears a heavy ink border so the pick is unmistakable. */
@@ -207,7 +230,7 @@ private fun Swatch(color: Color, name: String, isSelected: Boolean, onClick: () 
     Box(
         Modifier
             .size(30.dp)
-            .semantics { contentDescription = name }
+            .semantics { contentDescription = name; selected = isSelected }
             .then(if (isSelected) Modifier.border(2.dp, Win98.Ink) else Modifier.border(1.dp, Win98.Shadow))
             .padding(if (isSelected) 2.dp else 3.dp)
             .background(color)
@@ -221,6 +244,7 @@ private fun AutoChip(isSelected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .height(30.dp)
+            .semantics { selected = isSelected }
             .then(if (isSelected) Modifier.border(2.dp, Win98.Ink) else Modifier.border(1.dp, Win98.Shadow))
             .background(Win98.Face)
             .pressable(onClick)

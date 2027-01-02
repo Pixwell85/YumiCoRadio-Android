@@ -3,7 +3,6 @@
 
 package net.yumicoradio.android.ui
 
-import net.yumicoradio.android.ui.components.win98ScrollBar
 import net.yumicoradio.android.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -14,34 +13,15 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
-import net.yumicoradio.android.chat.ChatStatus
-import net.yumicoradio.android.ui.components.StatusLed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -50,19 +30,13 @@ import androidx.core.content.ContextCompat
 import net.yumicoradio.android.chat.ChatAutocomplete
 import net.yumicoradio.android.chat.EveryoneMention
 import net.yumicoradio.android.chat.ChatEntryAction
-import net.yumicoradio.android.chat.ChatScroll
-import net.yumicoradio.android.chat.ChatMediaVisibility
 import net.yumicoradio.android.chat.chatEntryAction
 import net.yumicoradio.android.chat.UserRoster
-import net.yumicoradio.android.chat.ModerationAction
 import net.yumicoradio.android.chat.ModerationPolicy
 import net.yumicoradio.android.chat.UploadAction
 import net.yumicoradio.android.chat.uploadAction
-import net.yumicoradio.android.chat.MediaLinks
-import net.yumicoradio.android.chat.ReservePassword
 import net.yumicoradio.android.chat.NotificationMode
 import net.yumicoradio.android.chat.BackgroundProtectionMonitor
-import net.yumicoradio.android.chat.BatteryExemption
 import net.yumicoradio.android.chat.currentOem
 import net.yumicoradio.android.chat.notificationSettingsIntent
 import net.yumicoradio.android.chat.openBatterySettings
@@ -73,12 +47,16 @@ import net.yumicoradio.android.chat.readLastProcessExitSummary
 import net.yumicoradio.android.chat.shouldShowBackgroundPrompt
 import net.yumicoradio.android.chat.model.ConnectionState
 import net.yumicoradio.android.chat.model.ChatChannel
+import androidx.compose.ui.focus.FocusRequester
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import net.yumicoradio.android.chat.ChatCommand
+import net.yumicoradio.android.chat.model.ChatMessage
 import net.yumicoradio.android.chat.model.ChatUser
 import net.yumicoradio.android.chat.model.NickState
 import net.yumicoradio.android.ui.components.*
 import net.yumicoradio.android.ui.theme.W95FA
 import net.yumicoradio.android.ui.theme.Win98
-import net.yumicoradio.android.ui.theme.Win98Type
 
 @Composable
 fun ColumnScope.ChatContent(
@@ -126,6 +104,14 @@ private fun ColumnScope.ChatContentBody(
     var showStatusMenu by remember { mutableStateOf(false) }
     var showStaffTools by remember { mutableStateOf(false) }
     var moderationTarget by remember { mutableStateOf<ChatUser?>(null) }
+    // A tap on a name in a message, or a long press in the user list.
+    var personTarget by remember { mutableStateOf<PersonTarget?>(null) }
+    var showIgnored by remember { mutableStateOf(false) }
+    var replyTarget by remember { mutableStateOf<ChatMessage?>(null) }
+    val composerFocus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    val nowPlaying by playerVm.nowPlaying.collectAsState()
+    val ignoredNames by vm.ignored.collectAsState()
     // Preserves the old one-entry-only rule while still waiting for DataStore. Without this guard,
     // a deliberate Disconnect would immediately satisfy the keyed startup effect and auto-join.
     var entryHandled by remember { mutableStateOf(false) }
@@ -244,7 +230,6 @@ private fun ColumnScope.ChatContentBody(
         openExternal = { key, url -> videoSession.openExternal(key, url, openExternalVideo) },
     )
     FullscreenChatVideo(inlineVideo)
-    val listState = rememberLazyListState()
     val messages = state.buffer(state.active)
     val channelWritable = state.active.writable
 
@@ -259,53 +244,33 @@ private fun ColumnScope.ChatContentBody(
         users.firstOrNull { user -> user.nickname.equals(me, ignoreCase = true) }
     }
 
-    // Whether the end of the list is on screen right now. A fact about the current layout.
-    val atBottom by remember {
-        derivedStateOf {
-            ChatScroll.atBottom(
-                lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index,
-                totalItems = listState.layoutInfo.totalItemsCount,
-            )
+    val isStaff: (String) -> Boolean = { name ->
+        users.any { it.nickname.equals(name, ignoreCase = true) && ModerationPolicy.canModerate(it) }
+    }
+    val canIgnore: (String) -> Boolean = { !it.equals(me, ignoreCase = true) && !isStaff(it) }
+    val cannotIgnoreText = stringResource(R.string.chat_cannot_ignore)
+    val noSongText = stringResource(R.string.chat_np_unavailable)
+    val songLine = ChatCommand.nowPlaying(nowPlaying.artist, nowPlaying.title)
+    val cancelReply = {
+        replyTarget?.let { draft = draft.text.removePrefix(replyPrefix(it, me)).let { t -> TextFieldValue(t, TextRange(t.length)) } }
+        replyTarget = null
+    }
+    val startReply: (ChatMessage) -> Unit = { message ->
+        cancelReply()
+        replyTarget = message
+        // The @name also tells Telegram and older versions of the app, which do not show the quote.
+        val prefix = replyPrefix(message, me)
+        val text = if (draft.text.startsWith(prefix)) draft.text else prefix + draft.text
+        draft = TextFieldValue(text, TextRange(text.length))
+        vm.onUserActivity()
+        scope.launch {
+            delay(150)   // the dialog has to give the window back before the keyboard can open
+            runCatching { composerFocus.requestFocus() }
         }
     }
 
-    // Whether to keep following the conversation. Deliberately *not* the same thing as [atBottom]:
-    // it is an intent, it sticks, and only a real scroll gesture changes it.
-    //
-    // Gating the auto-scroll on [atBottom] alone was the bug. Opening the keyboard shrinks the
-    // viewport and pushes the last message out of view, which is indistinguishable from the reader
-    // having scrolled up — so the chat stopped following exactly when someone started typing.
-    var following by remember { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-            // Read the position once the list has settled; mid-fling it means nothing.
-            if (!scrolling) following = atBottom
-        }
-    }
-
-    // A new message, or a channel switch.
-    LaunchedEffect(messages.size, state.active) {
-        if (messages.isNotEmpty() && following) listState.animateScrollToItem(messages.lastIndex)
-    }
-
-    // The viewport itself resizing — the keyboard opening or closing, the emote picker appearing,
-    // a rotation. No message arrives, so the effect above never fires, and before this the last
-    // line simply stayed hidden behind whatever had just appeared.
-    //
-    // Instant rather than animated: this runs while the keyboard is still sliding, and an
-    // animation racing that resize reads as lag.
-    val viewportHeight by remember { derivedStateOf { listState.layoutInfo.viewportSize.height } }
-    LaunchedEffect(viewportHeight) {
-        if (messages.isNotEmpty() && following) listState.scrollToItem(messages.lastIndex)
-    }
-
-    // Returning to the Chat tab must land on the newest line. The list state is recreated on every
-    // entry (it is not saved), so it starts at the top and none of the effects above re-fire for an
-    // unchanged buffer — snap to the end once on (re)entry and re-arm following.
-    LaunchedEffect(Unit) {
-        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
-        following = true
-    }
+    // Whether the list keeps up with the conversation; see ChatMessageList.
+    val following = remember { mutableStateOf(true) }
 
     ChatToolbar(
         canConnect = storedNick != null && connection != ConnectionState.CONNECTED,
@@ -326,6 +291,12 @@ private fun ColumnScope.ChatContentBody(
         onStatus = { vm.onUserActivity(); showStatusMenu = true },
         onClear = { vm.onUserActivity(); showClearConfirm = true },
         onQuota = { vm.onUserActivity(); vm.refreshQuota(); showQuota = true },
+        canShareSong = nickState is NickState.Joined && channelWritable && songLine != null,
+        // Into the composer, not straight to everyone: a stray tap must not post.
+        onShareSong = {
+            vm.onUserActivity()
+            songLine?.let { val t = "/me ${it.text}"; draft = TextFieldValue(t, TextRange(t.length)) }
+        },
         onOptions = { vm.onUserActivity(); showOptions = true },
     )
     if (showOptions) {
@@ -339,32 +310,29 @@ private fun ColumnScope.ChatContentBody(
         val notifyMode by vm.notificationMode.collectAsState()
         val fontSize by vm.chatFontSize.collectAsState()
         val showTimestamps by vm.showTimestamps.collectAsState()
+        val options = ChatOptions(nickColor, fontSize, showTimestamps, separatePresenceActivity, notifyMode, stayConnected, rememberPassword)
         ChatOptionsDialog(
-            selected = nickColor,
+            saved = options,
             nick = myNick,
-            rememberPassword = rememberPassword,
-            onToggleRemember = { vm.setRememberPassword(it) },
             showReserved = myReserved,
-            notifyMode = notifyMode,
-            onNotify = {
-                vm.setNotificationMode(it)
-                if (it != NotificationMode.NONE) requestNotifications()
-            },
-            fontSize = fontSize,
-            onFontSize = { vm.setChatFontSize(it) },
-            showTimestamps = showTimestamps,
-            onToggleTimestamps = { vm.setShowTimestamps(it) },
-            separatePresenceActivity = separatePresenceActivity,
-            onToggleSeparatePresence = { vm.setSeparatePresenceActivity(it) },
-            stayConnected = stayConnected,
-            onToggleStay = {
-                vm.setStayConnected(it)
-                if (it) requestNotifications()
-            },
             batteryExemption = batteryExemption,
             notificationAccess = notificationAccess,
-            onOpenBackgroundReliability = { showOptions = false; showBackgroundHelp = true },
-            onPick = { vm.setNickColor(it) },
+            onOpenBackgroundReliability = { showBackgroundHelp = true },
+            ignoredCount = ignoredNames.size,
+            onOpenIgnored = { showIgnored = true },
+            onApply = { next ->
+                // Only what changed: some of these also talk to the server or ask for a permission.
+                if (next.nickColor != options.nickColor) vm.setNickColor(next.nickColor)
+                if (next.fontSize != options.fontSize) vm.setChatFontSize(next.fontSize)
+                if (next.timestamps != options.timestamps) vm.setShowTimestamps(next.timestamps)
+                if (next.separatePresence != options.separatePresence) vm.setSeparatePresenceActivity(next.separatePresence)
+                if (next.rememberPassword != options.rememberPassword) vm.setRememberPassword(next.rememberPassword)
+                if (next.notify != options.notify) vm.setNotificationMode(next.notify)
+                if (next.stayConnected != options.stayConnected) vm.setStayConnected(next.stayConnected)
+                if ((next.notify != options.notify && next.notify != NotificationMode.NONE) ||
+                    (next.stayConnected && !options.stayConnected)
+                ) requestNotifications()
+            },
             onDismiss = { showOptions = false },
         )
     }
@@ -416,11 +384,11 @@ private fun ColumnScope.ChatContentBody(
             colors = colors,
             onPick = { vm.onUserActivity(); vm.openPm(it) },
             onLongPick = { target ->
-                if (ModerationPolicy.actionsFor(moderationActor, target).isNotEmpty()) {
-                    vm.onUserActivity()
-                    moderationTarget = target
-                }
+                vm.onUserActivity()
+                if (ModerationPolicy.actionsFor(moderationActor, target).isNotEmpty()) moderationTarget = target
+                else if (!target.nickname.equals(me, ignoreCase = true)) personTarget = PersonTarget(target.nickname)
             },
+            ignored = state.ignored,
             modifier = Modifier.heightIn(max = maxUserListHeightDp.dp),
         )
         Spacer(Modifier.height(6.dp))
@@ -430,7 +398,7 @@ private fun ColumnScope.ChatContentBody(
         active = state.active,
         activityEnabled = state.separatePresenceActivity,
         unread = state.unread,
-        onPick = { vm.onUserActivity(); vm.switchChannel(it) },
+        onPick = { vm.onUserActivity(); if (it != state.active) cancelReply(); vm.switchChannel(it) },
         pmThreads = pm.open.toList(),
         pmUnread = pm.unread,
         activePm = pm.active,
@@ -438,53 +406,22 @@ private fun ColumnScope.ChatContentBody(
     )
     Spacer(Modifier.height(6.dp))
 
-    Column(
-        Modifier.fillMaxWidth().weight(1f).background(Win98.Sunken).sunkenDeep().padding(3.dp),
-    ) {
-        if (messages.isEmpty()) {
-            Text(
-                if (state.active == ChatChannel.ACTIVITY) {
-                    stringResource(R.string.chat_empty_activity)
-                } else if (connection == ConnectionState.CONNECTED) {
-                    stringResource(R.string.chat_empty)
-                } else {
-                    stringResource(R.string.chat_connecting)
-                },
-                fontSize = 12.sp, fontFamily = W95FA, color = Win98.InkDim,
-                modifier = Modifier.padding(8.dp),
-            )
-        } else {
-            // Wraps the list so a long-press selects the message text to copy — the site lets you
-            // select chat text, the app did not. Links still open on tap (they are LinkAnnotations,
-            // which selection leaves clickable); rows carry no other gesture to clash with.
-            SelectionContainer {
-                LazyColumn(Modifier.fillMaxSize().win98ScrollBar(listState), state = listState) {
-                    itemsIndexed(messages) { index, msg ->
-                        val messageVisible by remember(listState, index) {
-                            derivedStateOf {
-                                ChatMediaVisibility.isVisible(
-                                    messageIndex = index,
-                                    visibleIndices = listState.layoutInfo.visibleItemsInfo.map { it.index },
-                                )
-                            }
-                        }
-                        ChatLine(
-                            msg, colors, mentionNicks = mentionNicks, me = me, badge = roster[msg.user] ?: UserRoster.Badge.NONE,
-                            callsEveryone = EveryoneMention.isCall(msg, users), onOpenLink = openLink,
-                        )
-                        MediaPreviews(
-                            messageKey = "channel:${state.active.slug}:${msg.timestamp}:$index",
-                            links = MediaLinks.find(msg.text),
-                            onOpen = openLink,
-                            inlineVideo = inlineVideo,
-                            fetchAudioTags = vm::audioTags,
-                            messageVisible = messageVisible,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    ChatMessageList(
+        messages = messages,
+        channel = state.active,
+        connected = connection == ConnectionState.CONNECTED,
+        following = following,
+        users = users,
+        colors = colors,
+        me = me,
+        roster = roster,
+        mentionNicks = mentionNicks,
+        inlineVideo = inlineVideo,
+        fetchAudioTags = vm::audioTags,
+        onOpenLink = openLink,
+        onPerson = { personTarget = it },
+        modifier = Modifier.weight(1f),
+    )
     Spacer(Modifier.height(4.dp))
 
     Text(
@@ -492,7 +429,7 @@ private fun ColumnScope.ChatContentBody(
             R.string.chat_online_in, users.size,
             if (state.active == ChatChannel.ACTIVITY) stringResource(R.string.chat_activity) else state.active.label,
         ),
-        fontSize = 10.sp, fontFamily = W95FA, color = Win98.Ink,
+        fontSize = 11.sp, fontFamily = W95FA, color = Win98.Ink,
     )
     Spacer(Modifier.height(6.dp))
 
@@ -531,6 +468,10 @@ private fun ColumnScope.ChatContentBody(
         UploadStagingBar(s.name, s.size, s.isImage, onClear = { vm.clearStaged() })
         Spacer(Modifier.height(4.dp))
     }
+    replyTarget?.takeIf { channelWritable }?.let { target ->
+        ComposerBar("${target.user}: ${target.text}", onClear = { cancelReply() })
+        Spacer(Modifier.height(4.dp))
+    }
     val channelUploadAction = uploadAction(
         composerEnabled = nickState is NickState.Joined && channelWritable,
         uploadsEnabled = uploadsEnabled,
@@ -547,9 +488,23 @@ private fun ColumnScope.ChatContentBody(
         // with any typed text going first as its own line.
         onSend = {
             val s = staged
-            if (s != null && s.target == null) vm.sendStaged(draft.text) else vm.send(draft.text)
-            draft = TextFieldValue(""); following = true
+            val replyId = replyTarget?.messageId
+            var keep = false
+            if (s != null && s.target == null) vm.sendStaged(draft.text, replyId)
+            else when (val command = ChatCommand.parse(draft.text)) {
+                is ChatCommand.Say -> vm.send(command, replyId)
+                ChatCommand.NowPlaying ->
+                    if (songLine != null) vm.send(songLine, replyId) else { vm.showNotice(noSongText); keep = true }
+                is ChatCommand.Ignore -> when {
+                    command.nickname.isEmpty() -> showIgnored = true
+                    !canIgnore(command.nickname) -> vm.showNotice(cannotIgnoreText.format(command.nickname))
+                    else -> vm.setIgnored(command.nickname, ignoredNames.none { it.equals(command.nickname, ignoreCase = true) })
+                }
+            }
+            if (!keep) { draft = TextFieldValue(""); replyTarget = null }
+            following.value = true
         },
+        focusRequester = composerFocus,
         enabled = nickState is NickState.Joined && channelWritable,
         emotesShown = showEmotes,
         onToggleEmotes = { showEmotes = !showEmotes; vm.onUserActivity() },
@@ -635,43 +590,30 @@ private fun ColumnScope.ChatContentBody(
 
     if (uploading) {
         Spacer(Modifier.height(4.dp))
-        UploadProgress(uploadProgress)
+        UploadProgress(uploadProgress, onCancel = vm::cancelUpload)
     }
 
-    if (showQuota) {
-        Win98Dialog(
-            title = stringResource(R.string.quota_title),
-            onDismiss = { showQuota = false },
-            buttons = { Win98Button(stringResource(R.string.ok)) { showQuota = false } },
-        ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                QuotaPie(usedBytes = quota.used, totalBytes = quota.limit)
-            }
-            Spacer(Modifier.height(8.dp))
-            QuotaRow(stringResource(R.string.quota_used), quota.format(quota.used), swatch = Color(0xFF0000CC))
-            QuotaRow(stringResource(R.string.quota_free), quota.format(quota.remaining), swatch = Color(0xFFFF00FF))
-            QuotaRow(stringResource(R.string.quota_total), quota.format(quota.limit))
-            quota.resetLabel()?.let { QuotaRow(stringResource(R.string.quota_resets), it) }
-            if (!uploadsEnabled) {
-                Spacer(Modifier.height(8.dp))
-                DialogText(stringResource(R.string.quota_disabled))
-            }
-        }
+    if (showQuota) QuotaDialog(quota, uploadsEnabled, onDismiss = { showQuota = false })
+
+    if (showClearConfirm) ClearDialog(onClear = vm::clearPublicHistory, onDismiss = { showClearConfirm = false })
+
+    personTarget?.let { target ->
+        val name = target.nickname
+        PersonDialog(
+            target = target,
+            canReply = target.message?.messageId != null && nickState is NickState.Joined && channelWritable,
+            canPm = !name.equals(me, ignoreCase = true) && users.any { it.nickname == name },
+            isIgnored = name.lowercase() in state.ignored,
+            canIgnore = canIgnore(name),
+            onReply = { target.message?.let(startReply) },
+            onPm = { vm.onUserActivity(); vm.openPm(name) },
+            onIgnore = { vm.setIgnored(name, name.lowercase() !in state.ignored) },
+            onDismiss = { personTarget = null },
+        )
     }
 
-    if (showClearConfirm) {
-        Win98Dialog(
-            title = stringResource(R.string.clear_title),
-            onDismiss = { showClearConfirm = false },
-            buttons = {
-                Win98Button(stringResource(R.string.cancel)) { showClearConfirm = false }
-                Win98Button(stringResource(R.string.clear_button)) { vm.clearPublicHistory(); showClearConfirm = false }
-            },
-        ) {
-            DialogText(stringResource(R.string.clear_text))
-            Spacer(Modifier.height(4.dp))
-            DialogText(stringResource(R.string.clear_note), color = Win98.InkDim)
-        }
+    if (showIgnored) {
+        IgnoredDialog(ignoredNames.sortedBy { it.lowercase() }, onRemove = { vm.setIgnored(it, false) }, onDismiss = { showIgnored = false })
     }
 
     moderationTarget?.let { target ->
@@ -698,6 +640,11 @@ private fun ColumnScope.ChatContentBody(
                     vm.setChatEnabled(!chatEnabled)
                     moderationTarget = null
                 },
+                isIgnored = target.nickname.lowercase() in state.ignored,
+                onIgnore = if (canIgnore(target.nickname)) ({
+                    vm.setIgnored(target.nickname, target.nickname.lowercase() !in state.ignored)
+                    moderationTarget = null
+                }) else null,
                 onDismiss = { moderationTarget = null },
             )
         }
@@ -738,6 +685,7 @@ private fun ColumnScope.ChatContentBody(
             },
             uploading = uploading,
             uploadProgress = uploadProgress,
+            onCancelUpload = vm::cancelUpload,
             fetchAudioTags = vm::audioTags,
             staged = staged?.takeIf { it.target == nick },
             onClearStaged = { vm.clearStaged() },
@@ -747,19 +695,7 @@ private fun ColumnScope.ChatContentBody(
 
     // Render after the PM window so a blocked PM upload cannot hide this explanation behind it.
     if (showUploadAccountRequired) {
-        Win98Dialog(
-            title = stringResource(R.string.upload_account_title),
-            onDismiss = { showUploadAccountRequired = false },
-            buttons = {
-                Win98Button(stringResource(R.string.cancel)) { showUploadAccountRequired = false }
-                Win98Button(stringResource(R.string.upload_account_open)) {
-                    showUploadAccountRequired = false
-                    onOpenAccount()
-                }
-            },
-        ) {
-            DialogText(stringResource(R.string.upload_account_text))
-        }
+        UploadAccountDialog(onOpenAccount, onDismiss = { showUploadAccountRequired = false })
     }
 
     notice?.let { text ->
@@ -770,353 +706,5 @@ private fun ColumnScope.ChatContentBody(
         ) {
             DialogText(text)
         }
-    }
-}
-
-@Composable
-private fun ModerationDialog(
-    target: ChatUser,
-    actions: List<ModerationAction>,
-    uploadsEnabled: Boolean,
-    chatEnabled: Boolean,
-    onAction: (ModerationAction) -> Unit,
-    onToggleUploads: () -> Unit,
-    onPurgeUploads: () -> Unit,
-    onToggleChat: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var pending by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-    val purgeConfirm = stringResource(R.string.mod_purge_confirm)
-    val disableChatConfirm = stringResource(R.string.mod_disable_chat_confirm)
-    val enableChatConfirm = stringResource(R.string.mod_enable_chat_confirm)
-    val removesText = stringResource(R.string.mod_removes_messages, target.nickname)
-    Win98Dialog(title = stringResource(R.string.mod_title, target.nickname), onDismiss = onDismiss) {
-        DialogText(stringResource(R.string.mod_choose, target.nickname))
-        Spacer(Modifier.height(6.dp))
-        actions.forEach { action ->
-            Win98Button(stringResource(action.label), modifier = Modifier.fillMaxWidth()) {
-                if (action in setOf(
-                        ModerationAction.KICK_DELETE,
-                        ModerationAction.BAN_PERMANENT_DELETE,
-                        ModerationAction.BAN_24H_DELETE,
-                    )
-                ) pending = removesText to { onAction(action) }
-                else onAction(action)
-            }
-            Spacer(Modifier.height(4.dp))
-        }
-        Spacer(Modifier.height(2.dp))
-        Win98Button(
-            stringResource(if (uploadsEnabled) R.string.mod_disable_uploads else R.string.mod_enable_uploads),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onToggleUploads,
-        )
-        Spacer(Modifier.height(4.dp))
-        Win98Button(stringResource(R.string.mod_purge), modifier = Modifier.fillMaxWidth()) {
-            pending = purgeConfirm to onPurgeUploads
-        }
-        Spacer(Modifier.height(4.dp))
-        Win98Button(
-            stringResource(if (chatEnabled) R.string.mod_disable_chat else R.string.mod_enable_chat),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            pending = if (chatEnabled) {
-                disableChatConfirm to onToggleChat
-            } else {
-                enableChatConfirm to onToggleChat
-            }
-        }
-    }
-    pending?.let { (message, action) ->
-        Win98Dialog(
-            title = stringResource(R.string.mod_confirm_title),
-            onDismiss = { pending = null },
-            buttons = {
-                Win98Button(stringResource(R.string.cancel)) { pending = null }
-                Win98Button(stringResource(R.string.ok)) { pending = null; action() }
-            },
-        ) { DialogText(message) }
-    }
-}
-
-/**
- * Body text inside a pop-up, at the chrome size the rest of the app uses.
- *
- * The dialogs each carried their own 12sp and 13sp before this — the scattered sizes the design
- * system exists to stop.
- */
-/** One line of the quota window: a label on the left, its value on the right, and — for the used
- *  and free shares — a swatch in the pie's own colour so the numbers tie back to the chart. */
-@Composable
-private fun QuotaRow(label: String, value: String, swatch: Color? = null) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 1.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (swatch != null) {
-            Box(Modifier.size(9.dp).background(swatch).border(1.dp, Win98.Ink))
-            Spacer(Modifier.width(5.dp))
-        }
-        DialogText(label)
-        Spacer(Modifier.weight(1f))
-        DialogText(value)
-    }
-}
-
-@Composable
-private fun DialogText(text: String, color: Color = Win98.Ink) {
-    Text(
-        text,
-        fontFamily = W95FA,
-        fontSize = Win98Type.Body,
-        lineHeight = Win98Type.BodyLineHeight,
-        color = color,
-    )
-}
-
-@Composable
-private fun NickDialog(
-    initial: String,
-    error: String? = null,
-    onCancel: (() -> Unit)? = null,
-    onJoin: (String) -> Unit,
-) {
-    var value by remember(initial) { mutableStateOf(initial) }
-    // Dismissability rides on `onCancel`: every caller passes one, so the X, back and an outside
-    // tap all cancel. While a modal is up the whole app is blocked, so a prompt with no way out is
-    // a trap — cancelling simply leaves the chat unjoined.
-    Win98Dialog(
-        title = stringResource(R.string.nick_choose),
-        onDismiss = onCancel,
-        buttons = {
-            onCancel?.let { Win98Button(stringResource(R.string.cancel), onClick = it) }
-            Win98Button(stringResource(R.string.nick_join), enabled = value.isNotBlank()) {
-                if (value.isNotBlank()) onJoin(value.trim())
-            }
-        },
-    ) {
-        if (error != null) {
-            DialogText(error, color = Win98.Error)
-            Spacer(Modifier.height(8.dp))
-        }
-        DialogField(
-            value = value,
-            onValue = { value = it },
-            mask = false,
-            onSubmit = { if (value.isNotBlank()) onJoin(value.trim()) },
-        )
-    }
-}
-
-@Composable
-private fun PasswordDialog(
-    nickname: String,
-    rememberInitial: Boolean,
-    onSubmit: (String, Boolean) -> Unit,
-    onCancel: () -> Unit,
-) {
-    var value by remember { mutableStateOf("") }
-    // Named `keep`, not `remember`, so it does not shadow the Compose `remember` function.
-    var keep by remember { mutableStateOf(rememberInitial) }
-    Win98Dialog(
-        title = stringResource(R.string.nick_reserved_title, nickname),
-        onDismiss = onCancel,
-        buttons = {
-            Win98Button(stringResource(R.string.cancel), onClick = onCancel)
-            Win98Button(stringResource(R.string.nick_join), enabled = value.isNotBlank()) {
-                if (value.isNotBlank()) onSubmit(value, keep)
-            }
-        },
-    ) {
-        DialogText(stringResource(R.string.nick_enter_password))
-        Spacer(Modifier.height(8.dp))
-        DialogField(
-            value = value,
-            onValue = { value = it },
-            mask = true,
-            onSubmit = { if (value.isNotBlank()) onSubmit(value, keep) },
-        )
-        Spacer(Modifier.height(6.dp))
-        Win98Checkbox(
-            checked = keep,
-            label = stringResource(R.string.nick_remember),
-            onToggle = { keep = it },
-            description = stringResource(R.string.nick_remember_text),
-        )
-    }
-}
-
-/**
- * Choosing a password for a nickname an admin is reserving. Two fields with a confirmation, unlike
- * [PasswordDialog] which enters a known one. Validated locally before sending; the slot name is
- * shown because it may differ from the nickname the user is currently on (a password reset comes in
- * under a temporary name).
- */
-@Composable
-private fun SetPasswordDialog(
-    slot: String,
-    error: String?,
-    onSubmit: (String) -> Unit,
-    onCancel: () -> Unit,
-) {
-    val context = LocalContext.current
-    var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    var localError by remember { mutableStateOf<String?>(null) }
-
-    fun attempt() {
-        when (ReservePassword.validate(password, confirm)) {
-            ReservePassword.Error.TOO_SHORT ->
-                localError = context.getString(R.string.pw_min, ReservePassword.MIN_LENGTH)
-            ReservePassword.Error.TOO_LONG ->
-                localError = context.getString(R.string.pw_max, ReservePassword.MAX_LENGTH)
-            ReservePassword.Error.MISMATCH ->
-                localError = context.getString(R.string.pw_mismatch)
-            null -> { localError = null; onSubmit(password) }
-        }
-    }
-
-    Win98Dialog(
-        title = stringResource(R.string.reserve_title, slot),
-        onDismiss = onCancel,
-        buttons = {
-            Win98Button(stringResource(R.string.cancel), onClick = onCancel)
-            Win98Button(stringResource(R.string.ok), enabled = password.isNotBlank() && confirm.isNotBlank()) { attempt() }
-        },
-    ) {
-        DialogText(stringResource(R.string.reserve_text, slot))
-        Spacer(Modifier.height(8.dp))
-        DialogField(value = password, onValue = { password = it }, mask = true, onSubmit = ::attempt)
-        Spacer(Modifier.height(6.dp))
-        DialogField(value = confirm, onValue = { confirm = it }, mask = true, onSubmit = ::attempt)
-        // The server's rejection (error) or the local one; the local check catches all but a race.
-        (localError ?: error)?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(it, color = Win98.Error, fontFamily = W95FA, fontSize = 12.sp)
-        }
-    }
-}
-
-/**
- * [onSubmit] is what the keyboard's own action key does. Without it the key just closed the
- * keyboard, leaving the reader to hunt for "Join" — the same defect the chat composer had, and one
- * that shows up on every launch because a reserved nickname is asked for its password each time.
- *
- * It carries the same blank check as the button, so the key cannot submit what the button refuses.
- */
-@Composable
-private fun DialogField(
-    value: String,
-    onValue: (String) -> Unit,
-    mask: Boolean,
-    onSubmit: () -> Unit,
-) {
-    Box(
-        Modifier.fillMaxWidth().background(Win98.Sunken).sunken()
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValue,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                // A password field must not be autocorrected or suggested into the IME's history.
-                keyboardType = if (mask) KeyboardType.Password else KeyboardType.Text,
-                autoCorrectEnabled = !mask,
-                imeAction = ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-            visualTransformation =
-                if (mask) PasswordVisualTransformation() else VisualTransformation.None,
-            textStyle = TextStyle(color = Win98.Ink, fontFamily = W95FA, fontSize = 13.sp),
-            cursorBrush = SolidColor(Win98.Ink),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-/**
- * The three-way presence chooser, as the site's status context menu: a LED and label per state,
- * the current one marked. A plain dialog rather than a floating menu — it is opened rarely and this
- * keeps it dismissable the same way every other dialog here is.
- */
-@Composable
-private fun StatusMenu(
-    current: ChatStatus,
-    onPick: (ChatStatus) -> Unit,
-    onStaffTools: (() -> Unit)?,
-    onDismiss: () -> Unit,
-) {
-    Win98Dialog(
-        title = stringResource(R.string.status_title),
-        onDismiss = onDismiss,
-        buttons = { Win98Button(stringResource(R.string.cancel), onClick = onDismiss) },
-    ) {
-        ChatStatus.entries.forEach { s ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .tappable { onPick(s) }
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusLed(s, size = 10.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(s.label),
-                    fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.Ink,
-                    fontWeight = if (s == current) FontWeight.Bold else FontWeight.Normal,
-                )
-                if (s == current) {
-                    Spacer(Modifier.weight(1f))
-                    Text("•", fontFamily = W95FA, fontSize = Win98Type.Body, color = Win98.Ink)
-                }
-            }
-        }
-        if (onStaffTools != null) {
-            Spacer(Modifier.height(6.dp))
-            Win98Button(stringResource(R.string.mod_tools), modifier = Modifier.fillMaxWidth(), onClick = onStaffTools)
-        }
-    }
-}
-
-@Composable
-private fun StaffToolsDialog(
-    uploadsEnabled: Boolean,
-    chatEnabled: Boolean,
-    onToggleUploads: () -> Unit,
-    onPurgeUploads: () -> Unit,
-    onToggleChat: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var pending by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-    val purgeConfirm = stringResource(R.string.mod_purge_confirm)
-    val disableChatConfirm = stringResource(R.string.mod_disable_chat_confirm)
-    val enableChatConfirm = stringResource(R.string.mod_enable_chat_confirm)
-    Win98Dialog(
-        title = stringResource(R.string.mod_tools),
-        onDismiss = onDismiss,
-        buttons = { Win98Button(stringResource(R.string.close), onClick = onDismiss) },
-    ) {
-        Win98Button(stringResource(if (uploadsEnabled) R.string.mod_disable_uploads else R.string.mod_enable_uploads), modifier = Modifier.fillMaxWidth(), onClick = onToggleUploads)
-        Spacer(Modifier.height(5.dp))
-        Win98Button(stringResource(R.string.mod_purge), modifier = Modifier.fillMaxWidth()) {
-            pending = purgeConfirm to onPurgeUploads
-        }
-        Spacer(Modifier.height(5.dp))
-        Win98Button(stringResource(if (chatEnabled) R.string.mod_disable_chat else R.string.mod_enable_chat), modifier = Modifier.fillMaxWidth()) {
-            pending = if (chatEnabled) {
-                disableChatConfirm to onToggleChat
-            } else enableChatConfirm to onToggleChat
-        }
-    }
-    pending?.let { (message, action) ->
-        Win98Dialog(
-            title = stringResource(R.string.mod_confirm_title),
-            onDismiss = { pending = null },
-            buttons = {
-                Win98Button(stringResource(R.string.cancel)) { pending = null }
-                Win98Button(stringResource(R.string.ok)) { pending = null; action() }
-            },
-        ) { DialogText(message) }
     }
 }

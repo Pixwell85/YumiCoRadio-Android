@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -552,11 +553,10 @@ private fun AccountField(
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             textStyle = TextStyle(color = Win98.Ink, fontFamily = W95FA, fontSize = 13.sp),
             cursorBrush = SolidColor(Win98.Ink),
-            modifier = Modifier.fillMaxWidth().then(
-                if (autofillType == null) Modifier else Modifier.semantics {
-                    contentType = autofillType.contentType
-                },
-            ),
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                autofillType?.let { contentType = it.contentType }
+            },
         )
     }
     Spacer(Modifier.height(7.dp))

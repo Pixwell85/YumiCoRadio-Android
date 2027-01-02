@@ -297,6 +297,7 @@ class RadioPlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         ProcessLifecycleOwner.get().lifecycle.removeObserver(appVisibility)
+        (application as YumiApp).radioOn.value = false
         repo.stop()
         sleepScope.cancel()
         metaScope.cancel()
@@ -523,6 +524,7 @@ class RadioPlaybackService : MediaLibraryService() {
 
     private fun updateMediaControls() {
         if (!::session.isInitialized) return
+        (application as YumiApp).radioOn.value = player.playWhenReady
         val snapshot = ratings.state.value
         val vote = snapshot.currentVote?.choice ?: VoteChoice.NONE
         val controls = radioControlLayout(player.playWhenReady, vote).map { control ->

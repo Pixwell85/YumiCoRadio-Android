@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="listen"
+        android:enabled="true"
+        android:icon="@drawable/ic_win_player"
+        android:shortcutShortLabel="@string/shortcut_listen">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="net.yumicoradio.android"
+            android:targetClass="net.yumicoradio.android.ui.MainActivity">
+            <extra android:name="net.yumicoradio.android.PLAY" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="chat"
+        android:enabled="true"
+        android:icon="@drawable/ic_win_chat"
+        android:shortcutShortLabel="@string/window_chat">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="net.yumicoradio.android"
+            android:targetClass="net.yumicoradio.android.ui.MainActivity">
+            <extra android:name="net.yumicoradio.android.OPEN_CHAT" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
@@ -195,7 +196,7 @@ private fun StartRow(item: StartItem, onClick: () -> Unit) {
     }
 }
 
-private const val START_BANNER_TEXT = "Yumi Co. Radio - Star OS 99 Lite"
+private const val START_BANNER_TEXT = "Yumi Co. Radio - Star OS 99 SE Lite"
 
 /** The vertical name strip down the left of a Win9x Start menu, in the title-bar gradient. */
 @Composable
@@ -225,7 +226,7 @@ private fun StartBanner() {
 private fun TaskWindowButton(w: TaskButton, modifier: Modifier) {
     val style = TextStyle(fontFamily = W95FA, fontSize = 11.sp, fontWeight = if (w.active) FontWeight.Bold else FontWeight.Normal)
     BoxWithConstraints(
-        modifier.fillMaxHeight()
+        modifier.fillMaxHeight().semantics { selected = w.active }
             .background(if (w.active) Win98.FaceLit else Win98.Face)
             .then(if (w.active) Modifier.sunkenDeep().tappable(w.onClick) else Modifier.pressable(w.onClick))
             .padding(horizontal = 5.dp),
@@ -257,7 +258,7 @@ internal fun labelFits(label: String, style: TextStyle, available: androidx.comp
 @Composable
 private fun TrayButton(@DrawableRes icon: Int, label: String, enabled: Boolean, led: LedState, onClick: () -> Unit) {
     Box(
-        Modifier.size(width = 40.dp, height = 36.dp).led(led).background(Win98.Face).pressable { if (enabled) onClick() },
+        Modifier.size(width = 40.dp, height = 36.dp).led(led).background(Win98.Face).pressable(enabled, onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -331,12 +332,12 @@ fun NowPlayingStrip(
             }
             // Every light keeps its own slot, lit or not, as on the player's readout.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Indicator("▶ PLAY", playing)
-                Spacer(Modifier.width(6.dp))
-                Indicator("■ STOP", !playing)
-                Spacer(Modifier.width(6.dp))
-                Indicator("BUFFER", buffering, blink = true)
-                Spacer(Modifier.weight(1f))
+                // On a narrow screen the last light leaves whole, rather than cutting the bitrate.
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), maxLines = 1) {
+                    Indicator("▶ PLAY", playing)
+                    Indicator("■ STOP", !playing)
+                    Indicator("BUFFER", buffering, blink = true)
+                }
                 Indicator(bitrate, lit = true)
             }
         }

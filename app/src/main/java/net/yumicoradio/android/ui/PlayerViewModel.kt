@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import net.yumicoradio.android.YumiApp
 import net.yumicoradio.android.ui.components.VisualizerMode
-import net.yumicoradio.android.ui.theme.DesktopBackground
+import net.yumicoradio.android.ui.theme.SavedTheme
+import net.yumicoradio.android.ui.theme.ThemeChoice
 import net.yumicoradio.android.BuildConfig
 import net.yumicoradio.android.chat.ChatVideoExternalHandoffState
 import net.yumicoradio.android.playback.Equalizer
@@ -88,14 +89,18 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val recent: StateFlow<List<RecentTrack>> = yumi.metadata.recent
     val quality: StateFlow<StreamQuality> =
         yumi.prefs.quality.stateIn(viewModelScope, SharingStarted.Eagerly, StreamQuality.DEFAULT)
-    val darkMode: StateFlow<Boolean> =
-        yumi.prefs.darkMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val desktopBackground: StateFlow<DesktopBackground?> =
-        yumi.prefs.desktopBackground.map(DesktopBackground::parse)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val themeChoice: StateFlow<ThemeChoice> =
+        yumi.prefs.themeChoice.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeChoice())
 
-    fun setDesktopBackground(bg: DesktopBackground?) {
-        viewModelScope.launch { yumi.prefs.setDesktopBackground(bg?.encode()) }
+    val savedThemes: StateFlow<List<SavedTheme>> =
+        yumi.prefs.savedThemes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun saveTheme(name: String, choice: ThemeChoice) {
+        viewModelScope.launch { yumi.prefs.editSavedThemes { SavedTheme.add(it, name, choice) } }
+    }
+
+    fun deleteTheme(theme: SavedTheme) {
+        viewModelScope.launch { yumi.prefs.editSavedThemes { it - theme } }
     }
 
     val miniPlayerVisible: StateFlow<Boolean> =
@@ -260,7 +265,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 c.volume = _volume.value          // apply the persisted volume to the session
                 requestSleepStatus(c, RadioPlaybackService.CMD_SLEEP_STATUS, Bundle.EMPTY)
             }
+            if (playWhenBound) { playWhenBound = false; playOnOpen() }
         }, MoreExecutors.directExecutor())
+    }
+
+    private var playWhenBound = false
+
+    /** For the "Listen" shortcut, which can arrive before the player is connected. Never restarts a stream. */
+    fun playOnOpen() {
+        val c = controller
+        if (c == null) playWhenBound = true else if (!c.playWhenReady) play()
     }
 
     fun toggle() {
@@ -321,8 +335,29 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (chatVideoExternalHandoff.consumeResumeIntent()) resumeAfterChatVideo()
     }
 
-    fun setDarkMode(enabled: Boolean) {
-        viewModelScope.launch { yumi.prefs.setDarkMode(enabled) }
+    /** The Options window's unapplied choices. Here, they outlive a trip to another window or a rotation. */
+    private val _settingsDraft = MutableStateFlow<AppSettings?>(null)
+    val settingsDraft: StateFlow<AppSettings?> = _settingsDraft.asStateFlow()
+
+    fun savedSettings() = AppSettings(
+        quality.value, miniPlayerVisible.value, automaticUpdateChecks.value, displayEconomy.value, displayLight.value, themeChoice.value,
+    )
+
+    fun settingsPending(): Boolean = _settingsDraft.value.let { it != null && it != savedSettings() }
+
+    fun editSettings(next: AppSettings) { _settingsDraft.value = next }
+
+    fun discardSettings() { _settingsDraft.value = null }
+
+    fun applySettings() {
+        val next = _settingsDraft.value ?: return
+        val saved = savedSettings()
+        if (next.quality != saved.quality) setQuality(next.quality)
+        if (next.miniPlayer != saved.miniPlayer) setMiniPlayerVisible(next.miniPlayer)
+        if (next.updates != saved.updates) setAutomaticUpdateChecks(next.updates)
+        if (next.economy != saved.economy) setDisplayEconomy(next.economy)
+        if (next.light != saved.light) setDisplayLight(next.light)
+        if (next.theme != saved.theme) viewModelScope.launch { yumi.prefs.setThemeChoice(next.theme) }
     }
 
     fun setEqEnabled(on: Boolean) {
@@ -348,6 +383,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setQuality(q: StreamQuality) {
+        // Also chosen from the player's own key: an open Options window must not bring the old one back.
+        _settingsDraft.value = _settingsDraft.value?.copy(quality = q)
         viewModelScope.launch { yumi.prefs.setQuality(q) }
         val wasPlaying = playbackRequested.value
         setQualityItem(q)
@@ -397,3 +434,13 @@ internal const val BUFFER_HOLD_MS = 1_000L
 /** Buffering that matters to the listener: the player is filling its buffer while asked to play. */
 internal fun isBuffering(playWhenReady: Boolean, playbackState: Int): Boolean =
     playWhenReady && playbackState == Player.STATE_BUFFERING
+
+/** Everything the Options window sets, as one value: edited as a draft, applied by OK or Apply. */
+data class AppSettings(
+    val quality: StreamQuality,
+    val miniPlayer: Boolean,
+    val updates: Boolean,
+    val economy: Boolean,
+    val light: Int,
+    val theme: ThemeChoice,
+)

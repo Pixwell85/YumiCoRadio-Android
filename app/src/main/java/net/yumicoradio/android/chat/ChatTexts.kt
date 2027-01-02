@@ -22,6 +22,7 @@ class ChatTexts(
     val passwordRefused: () -> String = { "The server refused that password." },
     val sanctioned: (action: String, reason: String?) -> String = { a, r -> "You were ${a}ed: ${r ?: "no reason given"}" },
     val accountAuthFailed: () -> String = { "Could not authenticate the account with Live Chat." },
+    val historyNotice: () -> String = { "Previous messages (last 24 hours)" },
 ) {
     companion object {
         fun from(context: Context) = ChatTexts(
@@ -42,6 +43,7 @@ class ChatTexts(
                 }
             },
             accountAuthFailed = { context.getString(R.string.chat_account_auth_failed) },
+            historyNotice = { context.getString(R.string.chat_history_notice) },
         )
     }
 }

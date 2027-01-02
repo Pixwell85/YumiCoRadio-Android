@@ -92,7 +92,7 @@ object ChatNotifications {
         val (direct, channel) = pending
             .filterNot { it.isPm && appOpen }
             .partition {
-                it.isPm || NotificationPolicy.mentions(it.message.text, me) || EveryoneMention.isCall(it.message, users)
+                it.isPm || NotificationPolicy.isForMe(it.message, me) || EveryoneMention.isCall(it.message, users)
             }
         return Shown(channel.lastOrNull(), direct.lastOrNull())
     }

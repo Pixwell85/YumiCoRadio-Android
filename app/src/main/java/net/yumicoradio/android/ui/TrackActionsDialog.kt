@@ -3,6 +3,8 @@
 
 package net.yumicoradio.android.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -210,7 +212,7 @@ private fun VoteEditor(
                 HeartKey(R.drawable.ic_vote_heart_broken, stringResource(R.string.player_dislike), choice, VoteChoice.DISLIKE, pending, change)
             }
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.track_vote_hint), fontFamily = W95FA, fontSize = 10.sp,
+            Text(stringResource(R.string.track_vote_hint), fontFamily = W95FA, fontSize = 11.sp,
                 color = Win98.InkDim)
         }
     }
@@ -236,7 +238,7 @@ private fun RowScope.HeartKey(
         else -> LedState.OFF
     }
     Box(
-        Modifier.weight(1f).height(44.dp).led(led)
+        Modifier.weight(1f).height(44.dp).semantics { selected = held }.led(led)
             .background(if (held) Win98.FaceLit else Win98.Face)
             .then(if (held) Modifier.sunkenDeep().tappable { change(VoteChoice.NONE) }
                   else Modifier.pressable { change(side) }),

@@ -1,0 +1,36 @@
+Lleva Yumi Co. Radio contigo dondequiera que vayas.
+
+Yumi Co. Radio es una emisora en línea que transmite Future Funk, City Pop, Nu Disco y Vaporwave las 24 horas. Su aplicación oficial para Android cuenta con un reproductor nativo y está disponible en inglés, francés, español, alemán y japonés.
+
+Disfruta del estilo retro de Windows 9x inspirado en Star OS, la web de la emisora: menú Inicio, ventanas, barra de tareas y reproductor de alta fidelidad con pantalla fluorescente y cuatro visualizadores. La versión 1.6 trae once temas, tus propios colores y tres widgets para la pantalla de inicio.
+
+ESCUCHA
+- Reproducción en segundo plano y desde la pantalla de bloqueo, con controles en las notificaciones, los auriculares y por Bluetooth.
+- Android Auto: explora la emisora, inicia tu stream guardado, consulta el tema en reproducción y usa Me gusta, Detener y No me gusta desde el salpicadero.
+- Consulta la carátula, el artista, el título, la tasa de bits y el vúmetro.
+- Tres calidades de stream: 256 o 128 kbps en MP3, o 64 kbps en AAC.
+- Ecualizador de diez bandas con 22 ajustes preestablecidos, selección de calidad integrada en el reproductor, temporizador de apagado y opción de compartir.
+- Minirreproductor visible mientras navegas.
+- Tres widgets para la pantalla de inicio: la pantalla del reproductor, una ventana clásica y un minirreproductor. Un botón de los ajustes rápidos inicia o detiene la radio.
+
+DESCUBRE
+- Historial completo de temas por día, con carátulas y búsqueda.
+- Programación: qué suena ahora y qué viene después.
+- Vota a favor o en contra del tema desde el reproductor, las notificaciones, la pantalla de bloqueo o Android Auto. No necesitas una cuenta para votar.
+- Clasificaciones de los temas más y menos valorados del día, la semana y el mes. Consulta tus votos y cámbialos mientras el periodo esté abierto.
+- Toca cualquier tema para copiarlo o buscarlo en YouTube, Google o Spotify.
+
+CHAT EN VIVO
+- Habla con otros oyentes y locutores: canales, mensajes privados, emojis, menciones y envío de imágenes o archivos.
+- Consulta los mensajes de las últimas 24 horas al entrar, responde a un mensaje e ignora a una persona.
+- Comparte la canción actual con un toque y cancela un envío en curso.
+- Colores de apodo, estado de presencia y un canal Actividad para entradas y salidas.
+- Conexión opcional en segundo plano, con notificaciones de todos los mensajes, solo de menciones y mensajes privados, o ninguna.
+- Selector de 370 emojis con categorías y búsqueda.
+
+A TU GUSTO
+- Once temas Star OS, claros y oscuros, y fondos de escritorio a elegir.
+- Cambia los colores de las barras de título, las ventanas, la pantalla del reproductor y el escritorio. Guarda tus temas y compártelos con un código corto.
+- Sin anuncios. No necesitas una cuenta para escuchar. Una cuenta opcional permite reservar tu apodo, compartir archivos en el chat y sincronizar tus votos entre dispositivos.
+- Sin analítica ni rastreo. La comprobación opcional de actualizaciones está desactivada por defecto.
+- Software libre y de código abierto bajo GPLv3.

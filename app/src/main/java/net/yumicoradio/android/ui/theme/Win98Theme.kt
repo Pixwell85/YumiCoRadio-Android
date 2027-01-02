@@ -53,8 +53,8 @@ object Win98 {
     var palette: Win98Palette by mutableStateOf(Win98Palette.Light)
         private set
 
-    fun setDark(dark: Boolean) {
-        palette = if (dark) Win98Palette.Dark else Win98Palette.Light
+    fun use(next: Win98Palette) {
+        palette = next
     }
 
     // ── Derived from the active theme's seed ────────────────────────────────────────────────────
@@ -100,6 +100,9 @@ object Win98 {
 
     // ── Player VFD and LEDs (theme23) ─────────────────────────────────────────────────
     val LcdText: Color get() = palette.lcdText
+    val LcdAccent: Color get() = palette.lcdAccent
+    val LcdPeak: Color get() = palette.lcdPeak
+    val Glass: Color get() = palette.glass
     val LedOn: Color get() = palette.ledOn
     val LedOff: Color get() = palette.ledOff
     val LedLike: Color get() = palette.ledLike
@@ -125,17 +128,12 @@ object Win98 {
     val TitlebarStops: List<Color> get() = palette.titlebarStops
     val TitlebarBrush: Brush get() = Brush.horizontalGradient(palette.titlebarStops)
 
-    /** `--titlebar-text-color`. White in both themes. */
-    val TitlebarText = Color(0xFFFFFFFF)
+    /** `--titlebar-text-color`. */
+    val TitlebarText: Color get() = palette.titlebarText
 
     /** `--body-background`: a flat desktop colour, stated as a gradient of one colour. */
     val Desktop: Color get() = palette.desktop
-    val DesktopBrush: Brush get() = desktopBackground
-        ?.let { Brush.verticalGradient(listOf(it.top, it.bottom)) }
-        ?: Brush.verticalGradient(listOf(palette.desktop, palette.desktop))
-
-    /** The user's own desktop colour, or null to follow the theme. Snapshot state, like [palette]. */
-    var desktopBackground: DesktopBackground? by mutableStateOf(null)
+    val DesktopBrush: Brush get() = palette.desktopBrush()
 
     /** `--song-title-color`: the pale blue accent. theme19 and theme22 agree on it. */
 
@@ -208,15 +206,12 @@ object Win98Metrics {
  * (`css/default.css:26`). Android has no Tahoma, so the app's bundled W95FA — a Win9x UI face —
  * carries the whole chrome.
  *
- * Four sizes, all of them justified. Screens picking their own is how the app ended up with 9, 10,
+ * Few sizes, all of them justified. Screens picking their own is how the app ended up with 9, 10,
  * 11 and 13 sp used interchangeably for the same kind of text.
  */
 object Win98Type {
-    /** Chrome default: labels, buttons, list rows, title bars. The website's 11px. */
+    /** Chrome default and the smallest size in the app: labels, buttons, hints. The website's 11px. */
     val Body = 11.sp
-
-    /** Secondary text: hints under a checkbox, timestamps, status fields. */
-    val Small = 9.sp
 
     /** Section headings inside a window body. */
     val Heading = 13.sp
@@ -226,16 +221,15 @@ object Win98Type {
 }
 
 /**
- * [dark] is the user's own choice, not the system's. The website treats dark as a *theme* you pick
+ * [palette] is the user's own choice, not the system's. The website treats dark as a *theme* you pick
  * — "Star OS 99 Dark" sits in the same list as every other — so following Android's system setting
  * would put the app's appearance somewhere the site never puts it.
  */
 @Composable
-fun Win98Theme(dark: Boolean = false, desktop: DesktopBackground? = null, content: @Composable () -> Unit) {
+fun Win98Theme(palette: Win98Palette = Win98Palette.Light, content: @Composable () -> Unit) {
     // Applied during composition rather than in a side effect: the colours below are read in the
     // same pass, so a deferred write would paint one frame with the outgoing palette.
-    Win98.setDark(dark)
-    Win98.desktopBackground = desktop
+    Win98.use(palette)
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Win98.DialogBlue,

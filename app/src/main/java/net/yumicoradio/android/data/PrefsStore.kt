@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,8 @@ import net.yumicoradio.android.chat.ChatProtocol
 import net.yumicoradio.android.playback.EqualizerSpec
 import net.yumicoradio.android.chat.NotificationMode
 import net.yumicoradio.android.playback.StreamQuality
+import net.yumicoradio.android.ui.theme.SavedTheme
+import net.yumicoradio.android.ui.theme.ThemeChoice
 
 /** A damaged settings file throws on every read, so the app could never start again: start from defaults instead. */
 internal val resetUnreadableSettings = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
@@ -44,8 +47,13 @@ class PrefsStore(private val context: Context) {
     private val chatFontSizeKey = stringPreferencesKey("chat_font_size")
     private val chatTimestampsKey = booleanPreferencesKey("chat_show_timestamps")
     private val chatSeparatePresenceKey = booleanPreferencesKey("chat_separate_presence")
+    private val chatIgnoredKey = stringSetPreferencesKey("chat_ignored")
     private val chatNickColorKey = stringPreferencesKey("chat_nick_color")
+    /** Only read now: the theme replaced it in 1.6.0. */
     private val darkModeKey = booleanPreferencesKey("dark_mode")
+    private val themeKey = stringPreferencesKey("theme")
+    private val themeColoursKey = stringPreferencesKey("theme_colours")
+    private val savedThemesKey = stringPreferencesKey("saved_themes")
     private val desktopBackgroundKey = stringPreferencesKey("desktop_background")
     private val miniPlayerVisibleKey = booleanPreferencesKey("mini_player_visible")
     private val visualizerKey = stringPreferencesKey("player_visualizer")
@@ -205,6 +213,16 @@ class PrefsStore(private val context: Context) {
         context.dataStore.edit { it[chatSeparatePresenceKey] = enabled }
     }
 
+    /** People whose chat messages are hidden on this device. */
+    val chatIgnored: Flow<Set<String>> = context.dataStore.data.map { it[chatIgnoredKey].orEmpty() }
+
+    suspend fun setChatIgnored(nickname: String, ignored: Boolean) {
+        context.dataStore.edit { prefs ->
+            val others = prefs[chatIgnoredKey].orEmpty().filterNot { it.equals(nickname, ignoreCase = true) }.toSet()
+            prefs[chatIgnoredKey] = if (ignored) others + nickname else others
+        }
+    }
+
     /** The user's own nickname-colour override: `#rrggbb`, or `""` for the hash-derived default. */
     val chatNickColor: Flow<String> =
         context.dataStore.data.map { nickColorOrAuto(it[chatNickColorKey]) }
@@ -257,18 +275,24 @@ class PrefsStore(private val context: Context) {
         context.dataStore.edit { it.remove(ratingsVoterTokenKey) }
     }
 
-    /**
-     * "Star OS 99 Dark" instead of "Star OS 99".
-     *
-     * Off by default, and deliberately not seeded from the system setting: on the website dark is a
-     * theme you choose from a list, so a phone in dark mode should not silently repaint an app whose
-     * whole point is looking like the site.
-     */
-    val darkMode: Flow<Boolean> =
-        context.dataStore.data.map { it[darkModeKey] ?: false }
+    /** The theme and the colours changed in it. Not seeded from the system's dark mode: on the site, dark is a theme you pick. */
+    val themeChoice: Flow<ThemeChoice> = context.dataStore.data.map {
+        ThemeChoice.parse(it[themeKey], it[themeColoursKey], it[desktopBackgroundKey], wasDark = it[darkModeKey] ?: false)
+    }
 
-    suspend fun setDarkMode(enabled: Boolean) {
-        context.dataStore.edit { it[darkModeKey] = enabled }
+    suspend fun setThemeChoice(choice: ThemeChoice) {
+        context.dataStore.edit {
+            it[themeKey] = choice.theme.id
+            it[themeColoursKey] = choice.encodeColours()
+            val desktop = choice.desktop?.encode()
+            if (desktop == null) it.remove(desktopBackgroundKey) else it[desktopBackgroundKey] = desktop
+        }
+    }
+
+    val savedThemes: Flow<List<SavedTheme>> = context.dataStore.data.map { SavedTheme.parse(it[savedThemesKey]) }
+
+    suspend fun editSavedThemes(change: (List<SavedTheme>) -> List<SavedTheme>) {
+        context.dataStore.edit { it[savedThemesKey] = SavedTheme.encode(change(SavedTheme.parse(it[savedThemesKey]))) }
     }
 
     /** Id of the player's visualiser; null until one is chosen. */
@@ -297,13 +321,6 @@ class PrefsStore(private val context: Context) {
 
     suspend fun setMiniPlayerVisible(visible: Boolean) {
         context.dataStore.edit { it[miniPlayerVisibleKey] = visible }
-    }
-
-    /** Encoded [net.yumicoradio.android.ui.theme.DesktopBackground], or null to follow the theme. */
-    val desktopBackground: Flow<String?> = context.dataStore.data.map { it[desktopBackgroundKey] }
-
-    suspend fun setDesktopBackground(encoded: String?) {
-        context.dataStore.edit { if (encoded == null) it.remove(desktopBackgroundKey) else it[desktopBackgroundKey] = encoded }
     }
 
     /** Whether the graphic equaliser is switched on. Off by default — the site starts flat too. */

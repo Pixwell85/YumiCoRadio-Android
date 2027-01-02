@@ -27,11 +27,11 @@ import androidx.compose.ui.unit.sp
 import net.yumicoradio.android.ui.theme.W95FA
 import net.yumicoradio.android.ui.theme.Win98
 
-internal val LcdBg = Color(0xFF050C14)
+internal val LcdBg: Color get() = Win98.Glass
 private val Scanline = Color(0x0800FF80) // rgba(0,255,128,0.03)
 
 /**
- * The dark VFD well the readouts sit in: a sunken frame, near-black navy, and faint scanlines.
+ * The dark VFD well the readouts sit in: a sunken frame, its own dark glass, and faint scanlines.
  */
 fun Modifier.lcdWell(): Modifier = this
     .sunkenDeep()
@@ -57,7 +57,7 @@ internal val indicatorStyle = TextStyle(
 
 @Composable
 internal fun Indicator(label: String, lit: Boolean, blink: Boolean = false) {
-    val on = Win98.LedOn
+    val on = Win98.LcdAccent
     val alpha = if (lit && blink) {
         val t = rememberInfiniteTransition(label = "ind")
         val a by t.animateFloat(

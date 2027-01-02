@@ -3,6 +3,7 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
@@ -127,7 +128,7 @@ fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier {
     val down = pressed && enabled
     return this
         .then(if (down) Modifier.sunkenDeep() else Modifier.raised())
-        .clickable(enabled = enabled, interactionSource = interactionSource, indication = null, onClick = onClick)
+        .clickable(enabled = enabled, role = Role.Button, interactionSource = interactionSource, indication = null, onClick = onClick)
         .offset(x = if (down) 1.dp else 0.dp, y = if (down) 1.dp else 0.dp)
 }
 
@@ -148,13 +149,15 @@ fun Modifier.tappable(onClick: () -> Unit): Modifier {
 
 /** A plain row that keeps tap and long-press as two distinct actions, without Material effects. */
 @Composable
-fun Modifier.tappable(onClick: () -> Unit, onLongClick: () -> Unit): Modifier {
+fun Modifier.tappable(onClick: () -> Unit, onClickLabel: String, onLongClick: () -> Unit, onLongClickLabel: String): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     return this.combinedClickable(
         interactionSource = interactionSource,
         indication = null,
         onClick = onClick,
+        onClickLabel = onClickLabel,
         onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
     )
 }
 
@@ -197,7 +200,7 @@ fun Win98Window(
             Text(
                 title, color = Win98.TitlebarText, fontFamily = W95FA, fontWeight = FontWeight.Bold,
                 fontSize = Win98Type.Body,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
             )
             // The title claims the free width, so the gap before the controls is guaranteed even
             // when the title is long enough to ellipsise.

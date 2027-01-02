@@ -37,15 +37,19 @@ object NotificationPolicy {
         if (mode == NotificationMode.NONE) return false
         // Join/quit notices and the MOTD are the server talking; in ALL mode every arrival would
         // otherwise buzz the phone.
-        if (message.isSystem || message.isMotd) return false
+        if (message.isSystem || message.isMotd || message.isArrivalHistory) return false
         if (message.user.equals(myNickname, ignoreCase = true)) return false
 
         return when (mode) {
             NotificationMode.ALL -> true
-            NotificationMode.MENTIONS -> isPm || callsEveryone || mentions(message.text, myNickname)
+            NotificationMode.MENTIONS -> isPm || callsEveryone || isForMe(message, myNickname)
             NotificationMode.NONE -> false
         }
     }
+
+    /** Names me, or answers one of my messages. */
+    fun isForMe(message: ChatMessage, nickname: String): Boolean =
+        mentions(message.text, nickname) || message.replyTo?.user.equals(nickname, ignoreCase = true)
 
     /**
      * A whole-word match. Without the boundaries "Shiro" would fire on "Shirokuma", making the

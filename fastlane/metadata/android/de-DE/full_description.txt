@@ -1,0 +1,36 @@
+Nimm Yumi Co. Radio überallhin mit.
+
+Yumi Co. Radio ist ein Webradio für Future Funk, City Pop, Nu Disco und Vaporwave rund um die Uhr. Die offizielle Android-App bietet einen nativen Player und ist auf Englisch, Französisch, Spanisch, Deutsch und Japanisch verfügbar.
+
+Erlebe den Retro-Look von Windows 9x, inspiriert von Star OS, der Website des Senders: Startmenü, Fenster, Taskleiste und Hi-Fi-Player mit fluoreszierender Anzeige und vier Visualisierungen. Version 1.6 bringt elf Designs, eigene Farben und drei Widgets für den Startbildschirm.
+
+HÖREN
+- Wiedergabe im Hintergrund und auf dem Sperrbildschirm, mit Steuerung über Benachrichtigungen, Kopfhörer und Bluetooth.
+- Android Auto: Durchstöbere das Angebot, starte deinen gespeicherten Stream, sieh den aktuellen Titel und nutze Gefällt mir, Stopp und Gefällt mir nicht direkt am Armaturenbrett.
+- Anzeige von Cover, Interpret, Titel, Bitrate und VU-Meter.
+- Drei Streamqualitäten: 256 oder 128 kbit/s (MP3) oder 64 kbit/s (AAC).
+- Zehn-Band-Equalizer mit 22 Voreinstellungen, Streamauswahl im Player, Sleeptimer und Teilen-Funktion.
+- Mini-Player, der beim Stöbern sichtbar bleibt.
+- Drei Widgets für den Startbildschirm: die Anzeige des Players, ein klassisches Fenster und ein Mini-Player. Eine Schnelleinstellung startet oder stoppt das Radio.
+
+ENTDECKEN
+- Vollständiger Titelverlauf nach Tagen, mit Covern und Suchfunktion.
+- Programmübersicht: aktuelle und kommende Sendungen.
+- Bewerte den aktuellen Titel im Player, in der Benachrichtigung, auf dem Sperrbildschirm oder über Android Auto. Dafür ist kein Konto erforderlich.
+- Ranglisten der beliebtesten und unbeliebtesten Titel des Tages, der Woche und des Monats. Sieh deine Stimmen ein und ändere sie, solange der Zeitraum noch läuft.
+- Tippe auf einen Titel, um ihn zu kopieren oder bei YouTube, Google oder Spotify zu suchen.
+
+LIVE CHAT
+- Unterhalte dich mit anderen Hörern und den Moderatoren: Kanäle, private Nachrichten, Emojis, Erwähnungen sowie Bilder und Dateien zum Teilen.
+- Sieh beim Betreten die Nachrichten der letzten 24 Stunden, antworte auf Nachrichten und ignoriere einzelne Personen.
+- Teile den aktuellen Titel mit einem Tippen und brich laufende Uploads ab.
+- Nickname-Farben, Anwesenheitsstatus und ein eigener Aktivitätskanal für das Betreten und Verlassen des Chats.
+- Optionale Verbindung im Hintergrund mit Benachrichtigungen für alle Nachrichten, nur Erwähnungen und private Nachrichten oder keine Benachrichtigungen.
+- Emoji-Auswahl mit 370 Emojis, Kategorien und Suche.
+
+DEINE APP, DEIN STIL
+- Elf helle und dunkle Star-OS-Designs sowie verschiedene Desktop-Hintergründe.
+- Ändere die Farben von Titelleisten, Fenstern, Player-Anzeige und Desktop. Speichere deine Designs und teile sie mit einem kurzen Code.
+- Keine Werbung. Zum Hören ist kein Konto erforderlich. Mit einem freiwilligen Konto kannst du deinen Nickname reservieren, Dateien im Chat teilen und deine Stimmen zwischen Geräten synchronisieren.
+- Keine Nutzungsanalyse und kein Tracking. Die optionale Updateprüfung ist standardmäßig deaktiviert.
+- Freie Open-Source-Software unter GPLv3.

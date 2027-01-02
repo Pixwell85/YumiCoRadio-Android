@@ -1,0 +1,7 @@
+- Drei Widgets für den Startbildschirm: Player-Anzeige, klassisches Fenster und Mini-Player.
+- Elf Designs und eigene Farben zum Speichern und Teilen.
+- Neue Optionsfenster mit Registerkarten, OK, Abbrechen und Übernehmen.
+- Live Chat: Nachrichten der letzten 24 Stunden, Antworten, Ignorierliste und Titel teilen.
+- Laufende Uploads lassen sich abbrechen.
+- Schnelleinstellung zum Starten und Stoppen des Radios.
+- Kleine Texte sind größer.

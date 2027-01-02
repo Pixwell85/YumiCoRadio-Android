@@ -21,7 +21,14 @@ data class ChatState(
     val separatePresenceActivity: Boolean = false,
     val messageUnread: Set<ChatChannel> = emptySet(),
     val nextLocalOrder: Long = 0,
+    /** Lower-case nicknames whose messages are hidden, not removed: they return when un-ignored. */
+    val ignored: Set<String> = emptySet(),
+    val historyShown: Boolean = false,
+    /** Messages already received, so the history adds only missed ones, even after a local clear. */
+    val seenIds: Set<String> = emptySet(),
 ) {
+    private fun hides(user: String) = user.lowercase() in ignored
+
     val unread: Set<ChatChannel> get() = messageUnread
 
     /** Derives the visible channel from regular messages plus the canonical presence history. */
@@ -31,9 +38,43 @@ data class ChatState(
             !separatePresenceActivity && channel.serverBacked -> presenceHistory
             else -> emptyList()
         }
-        return (buffers[channel].orEmpty() + presence)
+        return (buffers[channel].orEmpty().visible() + presence)
             .sortedBy { it.localOrder }
             .takeLast(MAX_PER_CHANNEL)
+    }
+
+    private fun List<ChatMessage>.visible(): List<ChatMessage> =
+        if (ignored.isEmpty()) this
+        else mapNotNull { msg ->
+            when {
+                msg.isFromPerson && hides(msg.user) -> null
+                msg.replyTo != null && hides(msg.replyTo.user) -> msg.copy(replyTo = null)
+                else -> msg
+            }
+        }
+
+    /**
+     * Files the server's recent messages. On the first arrival they go above everything else, under
+     * [notice]; after a lost connection only the missed ones are added, at the end.
+     */
+    fun receivedHistory(messages: List<ChatMessage>, notice: String): ChatState {
+        val missed = messages.filter { it.messageId !in seenIds }
+        if (historyShown) return missed.fold(this) { state, msg -> state.received(msg) }
+        val nextBuffers = buffers.toMutableMap()
+        missed.groupBy { it.channel }.forEach { (channel, lines) ->
+            val title = ChatMessage("System", notice, "info", channel, timestamp = lines.first().timestamp)
+            nextBuffers[channel] = listOf(title) + lines.map { it.copy(localOrder = 0) } + buffers[channel].orEmpty()
+        }
+        return copy(
+            buffers = nextBuffers,
+            historyShown = true,
+            seenIds = seenIds.with(missed.mapNotNull { it.messageId }),
+        )
+    }
+
+    private fun Set<String>.with(ids: List<String>): Set<String> {
+        val all = this + ids
+        return if (all.size > MAX_SEEN) all.toList().takeLast(MAX_SEEN / 2).toSet() else all
     }
 
     /**
@@ -56,8 +97,10 @@ data class ChatState(
         }
         return copy(
             buffers = nextBuffers,
-            messageUnread = messageUnread + targets.filter { it != active },
+            messageUnread = if (msg.isFromPerson && hides(msg.user)) messageUnread
+                else messageUnread + targets.filter { it != active },
             nextLocalOrder = maxOf(nextLocalOrder, localOrder),
+            seenIds = if (msg.messageId == null) seenIds else seenIds.with(listOf(msg.messageId)),
         )
     }
 
@@ -98,6 +141,7 @@ data class ChatState(
         if (messageIds.isEmpty()) return this
         val nextBuffers = buffers.mapValues { (_, messages) ->
             messages.filterNot { it.messageId != null && it.messageId in messageIds }
+                .withoutQuotesOf(messageIds)
         }
         return copy(
             buffers = nextBuffers,
@@ -110,7 +154,7 @@ data class ChatState(
             messages.filterNot { message ->
                 (message.messageId != null && message.messageId in messageIds) ||
                     MediaLinks.find(message.text).any { it.isUpload }
-            }
+            }.withoutQuotesOf(messageIds)
         }
         return copy(
             buffers = nextBuffers,
@@ -118,9 +162,16 @@ data class ChatState(
         )
     }
 
+    /** A quote goes away with the message it repeats. */
+    private fun List<ChatMessage>.withoutQuotesOf(messageIds: Set<String>): List<ChatMessage> =
+        map { if (it.replyTo != null && it.replyTo.messageId in messageIds) it.copy(replyTo = null) else it }
+
     companion object {
-        /** The server keeps no history, so an uncapped buffer is a slow leak with nothing to gain. */
+        /** An uncapped buffer is a slow leak with nothing to gain. */
         const val MAX_PER_CHANNEL = 500
+
+        /** Well above what the server can send back: 50 messages for each channel. */
+        private const val MAX_SEEN = 2000
     }
 }
 

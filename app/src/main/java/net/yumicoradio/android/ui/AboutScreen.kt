@@ -56,12 +56,12 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
         Win98Fieldset(stringResource(R.string.about_streaming)) {
             Text(
                 stringResource(R.string.about_streaming_text),
-                fontFamily = W95FA, fontSize = 10.sp, color = Win98.Ink, lineHeight = 14.sp,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink, lineHeight = 15.sp,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.about_http_note),
-                fontFamily = W95FA, fontSize = 9.sp, color = Win98.InkDim, lineHeight = 13.sp,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim, lineHeight = 15.sp,
             )
             Spacer(Modifier.height(8.dp))
 
@@ -92,7 +92,7 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
         Win98Fieldset(stringResource(R.string.about_playlists)) {
             Text(
                 stringResource(R.string.about_playlists_text),
-                fontFamily = W95FA, fontSize = 10.sp, color = Win98.Ink, lineHeight = 14.sp,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink, lineHeight = 15.sp,
             )
             Spacer(Modifier.height(6.dp))
             PlaylistRow(
@@ -124,7 +124,7 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim,
             )
             Spacer(Modifier.height(6.dp))
             Win98Button(
@@ -139,7 +139,7 @@ fun ColumnScope.AboutContent(vm: PlayerViewModel) {
             Spacer(Modifier.height(2.dp))
             Text(
                 stringResource(R.string.about_free_software),
-                fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim, lineHeight = 14.sp,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim, lineHeight = 15.sp,
             )
             Spacer(Modifier.height(6.dp))
             Win98Button(
@@ -171,7 +171,7 @@ private fun StreamRow(protocol: String, badgeColor: Color, url: String, onOpen: 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Badge(protocol, badgeColor)
         Spacer(Modifier.width(6.dp))
-        Link(url, url, onOpen, size = 10)
+        Link(url, url, onOpen, size = 11)
     }
 }
 
@@ -189,7 +189,7 @@ private fun PlaylistRow(
         Spacer(Modifier.width(6.dp))
         Link(file, url, onOpen, size = 11)
         Spacer(Modifier.width(6.dp))
-        Text(compat, fontFamily = W95FA, fontSize = 9.sp, color = Win98.InkDim)
+        Text(compat, fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim)
     }
 }
 
@@ -198,7 +198,7 @@ private fun Badge(text: String, color: Color) {
     Box(Modifier.background(color).padding(horizontal = 5.dp, vertical = 1.dp)) {
         Text(
             text,
-            fontFamily = W95FA, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White,
+            fontFamily = W95FA, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
         )
     }
 }

@@ -34,20 +34,25 @@ class MainActivity : ComponentActivity() {
     // player.
     private val openPlayerSignal = mutableStateOf(0)
 
+    /** The "Listen" shortcut: the player, already playing. */
+    private val playSignal = mutableStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The launch intent outlives a rotation or a font-size change: only a fresh start may act on it.
         if (savedInstanceState == null) {
             if (intent?.getBooleanExtra(EXTRA_OPEN_CHAT, false) == true) openChatSignal.value++
             if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) openPlayerSignal.value++
+            if (intent?.getBooleanExtra(EXTRA_PLAY, false) == true) { openPlayerSignal.value++; playSignal.value++ }
         }
         setContent {
             // The view model is hoisted above the theme: the theme is one of the things it holds.
             val vm: PlayerViewModel = viewModel()
-            val dark by vm.darkMode.collectAsState()
-            val desktop by vm.desktopBackground.collectAsState()
-            Win98Theme(dark = dark, desktop = desktop) {
+            val theme by vm.themeChoice.collectAsState()
+            Win98Theme(remember(theme) { theme.palette() }) {
                 LaunchedEffect(Unit) { vm.bind() }
+                // Counted down to zero, so a rotation does not start the radio again.
+                LaunchedEffect(playSignal.value) { if (playSignal.value > 0) { playSignal.value = 0; vm.playOnOpen() } }
                 var showSleep by remember { mutableStateOf(false) }
 
                 Shell(
@@ -82,6 +87,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_CHAT, false)) openChatSignal.value++
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) openPlayerSignal.value++
+        if (intent.getBooleanExtra(EXTRA_PLAY, false)) { openPlayerSignal.value++; playSignal.value++ }
     }
 
     companion object {
@@ -90,6 +96,9 @@ class MainActivity : ComponentActivity() {
 
         /** Set on the media notification's content intent to ask the shell to open the Player. */
         const val EXTRA_OPEN_PLAYER = "net.yumicoradio.android.OPEN_PLAYER"
+
+        /** Set by the "Listen" shortcut; `res/xml/shortcuts.xml` repeats this name. */
+        const val EXTRA_PLAY = "net.yumicoradio.android.PLAY"
 
         // Distinct request codes per destination. PendingIntent identity ignores extras and compares
         // by request code + Intent.filterEquals (component/action/data) — both these intents target

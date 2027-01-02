@@ -181,6 +181,13 @@ class ChatProtocolTest {
     }
 
     @Test
+    fun `marks the people connected with the app`() {
+        val users = ChatProtocol.parseUserList(JSONArray(
+            """[{"nickname":"A","client":"android"},{"nickname":"B","client":""},{"nickname":"C"}]"""))
+        assertEquals(listOf(true, false, false), users.map { it.onApp })
+    }
+
+    @Test
     fun `parses the bot flag, defaulting to false`() {
         val arr = JSONArray()
             .put(JSONObject().put("nickname", "YumiTG").put("bot", true))
@@ -193,9 +200,10 @@ class ChatProtocolTest {
     @Test
     fun `join payload announces reserve and configurable presence capabilities`() {
         val caps = ChatProtocol.joinPayload("Shiro", null).getJSONArray("caps")
-        assertEquals(2, caps.length())
+        assertEquals(3, caps.length())
         assertEquals("reserve-v1", caps.getString(0))
         assertEquals("presence-v1", caps.getString(1))
+        assertEquals("history-v1", caps.getString(2))
     }
 
     @Test

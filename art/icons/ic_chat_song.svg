@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Share the current song: an audio CD and a stave, the subject the website's button uses.
+       Own drawing: the website's file is Windows 98 artwork, which cannot ship under this licence. -->
+  <circle cx="15.5" cy="18.5" r="12" fill="#000000" opacity="0.28"/>
+  <circle cx="14" cy="17" r="12" fill="#D8D8D8"/>
+  <!-- flat reflections, opposite each other -->
+  <path d="M14 17 L2.7 13 A12 12 0 0 1 7 7.3 Z" fill="#2DB4E8"/>
+  <path d="M14 17 L7 7.3 A12 12 0 0 1 13 5 Z" fill="#FFF27A"/>
+  <path d="M14 17 L25.3 21 A12 12 0 0 1 21 26.7 Z" fill="#12A9AD"/>
+  <path d="M14 17 L21 26.7 A12 12 0 0 1 15 29 Z" fill="#FFF27A"/>
+  <circle cx="14" cy="17" r="12" fill="none" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="14" cy="17" r="3.4" fill="#C0C0C0" stroke="#000000" stroke-width="1.2"/>
+  <!-- stave with two beamed notes -->
+  <rect x="14.5" y="6.5" width="17" height="8.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.2"/>
+  <path d="M15 9.3 H31 M15 12.2 H31" stroke="#000000" stroke-width="0.9"/>
+  <path d="M20 13 V2.5 H28.5 V11.5" fill="none" stroke="#0308E2" stroke-width="2"/>
+  <ellipse cx="18.8" cy="13.3" rx="2.3" ry="1.8" fill="#0308E2"/>
+  <ellipse cx="27.3" cy="11.8" rx="2.3" ry="1.8" fill="#0308E2"/>
+</svg>

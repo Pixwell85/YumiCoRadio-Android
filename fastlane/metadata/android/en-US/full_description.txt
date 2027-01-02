@@ -4,9 +4,10 @@ Yumi Co. Radio is a 24/7 online radio station dedicated to Future Funk, City Pop
 Nu Disco and Vaporwave. Its official Android app brings the station to your phone
 with a native player, in English, French, Spanish, German and Japanese.
 
-Version 1.0 completely redesigns the interface: a faithful retro Windows 9x look
-inspired by the station's own Star OS 99 website, with a Start menu, windows, a
-taskbar and a hi-fi style display, in light and dark modes.
+Enjoy a faithful retro Windows 9x look inspired by the station's own Star OS
+website, with a Start menu, windows, a taskbar and a hi-fi player with a
+fluorescent display and four visualizers. Version 1.6 brings eleven themes, your
+own colours and three home-screen widgets.
 
 LISTEN
 - Background and lock-screen playback, with notification, headset and Bluetooth
@@ -15,8 +16,11 @@ LISTEN
   and use Like, Stop and Dislike right from the dashboard.
 - Now playing with cover art, artist, title and bitrate, and a VU meter.
 - Stream at 256 kbps or 128 kbps (MP3), or 64 kbps (AAC).
-- Ten-band equalizer with twenty-two presets, sleep timer, and share.
+- Ten-band equalizer with twenty-two presets, stream selection in the player,
+  sleep timer, and share.
 - A mini player that stays on screen while you browse.
+- Three home-screen widgets: the player's display, a classic window and a mini
+  player. A quick settings button plays or stops the radio.
 
 DISCOVER
 - Recently played: the station's full history by day, with covers and search.
@@ -30,13 +34,19 @@ DISCOVER
 LIVE CHAT
 - Talk with other listeners and the hosts: channels, private messages, emotes,
   mentions, and images or files you can share.
+- See the messages of the past 24 hours when you arrive, reply to a message, and
+  ignore someone.
+- Share the current song in one tap, and cancel an upload while it is being sent.
 - Nickname colours, presence status, and a separate Activity channel for
   joins and leaves.
 - Optional background connection, with notifications for every message, for
   mentions and private messages only, or none.
+- A picker with 370 emojis, categories and search.
 
 YOUR APP, YOUR WAY
-- Light and dark modes, and a choice of desktop backgrounds.
+- Eleven Star OS themes, light and dark, and a choice of desktop backgrounds.
+- Change the colours of the title bars, windows, player display and desktop. Save
+  your themes and share them with a short code.
 - No ads. Listening does not require an account. An optional account reserves your
   nickname, lets you upload files in Live Chat, and keeps your votes in sync on
   every device.

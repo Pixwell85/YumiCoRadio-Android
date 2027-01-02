@@ -6,6 +6,7 @@ package net.yumicoradio.android.chat
 import net.yumicoradio.android.chat.model.ChatChannel
 import net.yumicoradio.android.chat.model.ChatMessage
 import net.yumicoradio.android.chat.model.ChatUser
+import net.yumicoradio.android.chat.model.ReplyQuote
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -26,8 +27,24 @@ object ChatProtocol {
             channel = ChatChannel.fromSlug(json.optString("channel").takeIf { it.isNotEmpty() }),
             allChannels = json.optBoolean("allChannels", false),
             messageId = json.optString("messageId").takeIf { it.isNotEmpty() },
+            timestamp = json.optLong("timestamp").takeIf { it > 0 } ?: System.currentTimeMillis(),
+            replyTo = json.optJSONObject("replyTo")?.let { quote ->
+                ReplyQuote(quote.optString("messageId"), quote.optString("user"), quote.optString("text"))
+                    .takeIf { it.messageId.isNotEmpty() && it.user.isNotEmpty() }
+            },
         )
     }
+
+    /** The `chat-history` payload: channel slug → its recent messages, oldest first. */
+    fun parseHistory(json: JSONObject): List<ChatMessage> =
+        ChatChannel.entries.filter { it.serverBacked }.flatMap { channel ->
+            val lines = json.optJSONArray(channel.slug) ?: return@flatMap emptyList()
+            (0 until lines.length()).mapNotNull { i ->
+                lines.optJSONObject(i)?.let(::parseMessage)
+                    ?.takeIf { it.messageId != null && it.isFromPerson }
+                    ?.copy(channel = channel, allChannels = false, old = true)
+            }
+        }
 
     fun parsePresence(json: JSONObject, texts: ChatTexts = ChatTexts()): ChatMessage? {
         val nickname = json.optString("nickname").takeIf { it.isNotEmpty() } ?: return null
@@ -56,6 +73,7 @@ object ChatProtocol {
                 role = entry.optString("role").takeIf { it.isNotEmpty() },
                 bot = entry.optBoolean("bot", false),
                 moderator = entry.optBoolean("moderator", false),
+                onApp = entry.optString("client") == "android",
             )
         }
 
@@ -99,7 +117,7 @@ object ChatProtocol {
     ): JSONObject =
         JSONObject().put("nickname", nickname)
             // Tells the server this client can be reserved: it only prompts clients that say so.
-            .put("caps", JSONArray().put("reserve-v1").put("presence-v1"))
+            .put("caps", JSONArray().put("reserve-v1").put("presence-v1").put("history-v1"))
             .apply {
                 if (!password.isNullOrEmpty()) put("password", password)
                 // Only a well-formed hex reaches the wire; anything else means "Auto", which the
@@ -114,7 +132,8 @@ object ChatProtocol {
 
     private val NICK_COLOR = Regex("^#[0-9a-fA-F]{6}$")
 
-    fun messagePayload(text: String): JSONObject = JSONObject().put("text", text)
+    fun messagePayload(text: String, type: String = "user", replyTo: String? = null): JSONObject =
+        JSONObject().put("text", text).put("type", type).apply { if (replyTo != null) put("replyTo", replyTo) }
 
     fun channelPayload(channel: ChatChannel): JSONObject = JSONObject().put("channel", channel.slug)
 

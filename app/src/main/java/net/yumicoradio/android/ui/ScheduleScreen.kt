@@ -104,7 +104,7 @@ fun ColumnScope.ScheduleContent(schedule: ScheduleViewModel) {
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(R.string.sched_repeats),
-            fontFamily = W95FA, fontSize = 10.sp, color = Win98.InkDim,
+            fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim,
         )
         Spacer(Modifier.height(10.dp))
 
@@ -133,7 +133,7 @@ private fun LiveBadge() {
         Modifier.background(if (on) Color(0xFFCC0000) else Color(0xFF6E0000))
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text(stringResource(R.string.player_live), fontFamily = W95FA, fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.player_live), fontFamily = W95FA, fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -184,7 +184,7 @@ private fun TickLabels(hourStart: Long) {
                 // Local minutes of the real instant: the station's hour starts on UTC, so in a half-hour
                 // zone (India, Newfoundland) the tick under the :00 mark reads :30 on the clock.
                 if (minute == 60) clock(hourStart + 3600) else clock(hourStart + minute * 60L).takeLast(3),
-                fontFamily = W95FA, fontSize = 9.sp, color = Win98.InkDim,
+                fontFamily = W95FA, fontSize = 11.sp, color = Win98.InkDim,
             )
         }
     }
@@ -205,12 +205,12 @@ private fun Swatch(color: Color, size: androidx.compose.ui.unit.Dp) {
 
 @Composable
 private fun Legend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Program.entries.forEach { program ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Swatch(Color(program.color), 16.dp)
                 Spacer(Modifier.width(4.dp))
-                Text(program.legend, fontFamily = W95FA, fontSize = 9.sp, color = Win98.Ink)
+                Text(program.legend, fontFamily = W95FA, fontSize = 11.sp, color = Win98.Ink)
             }
         }
     }
@@ -281,7 +281,7 @@ private fun NowNextCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 time.orEmpty(),
-                fontFamily = W95FA, fontSize = 9.sp,
+                fontFamily = W95FA, fontSize = 11.sp,
                 color = if (style != null) style.subInk else Win98.Shadow,
             )
         }
@@ -419,7 +419,7 @@ private fun ProgramCard(
             ) {
                 Text(
                     slot.uppercase(),
-                    fontFamily = W95FA, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = W95FA, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     color = style.accent,
                 )
             }
@@ -433,7 +433,7 @@ private fun ProgramCard(
             Text(body, fontFamily = W95FA, fontSize = 11.sp, color = style.ink, lineHeight = 15.sp)
             extra?.let {
                 Spacer(Modifier.height(3.dp))
-                Text(it, fontFamily = W95FA, fontSize = 10.sp, color = style.ink, lineHeight = 14.sp)
+                Text(it, fontFamily = W95FA, fontSize = 11.sp, color = style.ink, lineHeight = 15.sp)
             }
             if (tags.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
@@ -444,7 +444,7 @@ private fun ProgramCard(
                             Modifier.background(Color(0xFF000080)).raised()
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
-                            Text(tag, fontFamily = W95FA, fontSize = 10.sp, color = style.tagInk)
+                            Text(tag, fontFamily = W95FA, fontSize = 11.sp, color = style.tagInk)
                         }
                     }
                 }

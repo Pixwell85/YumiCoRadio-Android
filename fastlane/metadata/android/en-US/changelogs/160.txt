@@ -1,3 +1,2 @@
-- Fixed Android Auto asking you to choose a stream again when one was already saved.
-- Live Chat uploads now require an account.
-- Battery optimizations.
+- Reduced background battery use: track updates pause when the app is minimized and radio playback is stopped.
+- Track information refreshes immediately when you reopen the app or resume playback. Live Chat stays connected.

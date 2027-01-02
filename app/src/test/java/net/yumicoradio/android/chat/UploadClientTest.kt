@@ -31,4 +31,23 @@ class UploadClientTest {
         assertFalse(wire.contains("name=\"token\""))
         assertFalse(wire.contains("secret-token"))
     }
+
+    @Test
+    fun `cancel stops an upload in flight`() {
+        java.net.ServerSocket(0).use { server -> // accepts the connection and never answers
+            val client = UploadClient(okhttp3.OkHttpClient())
+            val request = buildUploadRequest(
+                endpoint = "http://127.0.0.1:${server.localPort}/",
+                token = "t",
+                filename = "a.bin",
+                fileBody = ByteArray(1024).toRequestBody(),
+            )
+            val stopper = kotlin.concurrent.thread {
+                server.accept()
+                client.cancel()
+            }
+            assertEquals(null, client.send(request) { it.code })
+            stopper.join()
+        }
+    }
 }

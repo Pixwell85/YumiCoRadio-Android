@@ -3,6 +3,11 @@
 
 package net.yumicoradio.android.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -32,12 +37,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import net.yumicoradio.android.chat.ChatStatus
@@ -54,8 +62,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -77,6 +87,7 @@ import net.yumicoradio.android.chat.model.ChatChannel
 import net.yumicoradio.android.chat.visibleChatChannels
 import net.yumicoradio.android.chat.model.ChatMessage
 import net.yumicoradio.android.chat.model.ChatUser
+import net.yumicoradio.android.chat.model.ReplyQuote
 import net.yumicoradio.android.ui.theme.W95FA
 import net.yumicoradio.android.ui.theme.Win98
 
@@ -135,6 +146,8 @@ fun ChatToolbar(
     onStatus: () -> Unit,
     onClear: () -> Unit,
     onQuota: () -> Unit,
+    canShareSong: Boolean,
+    onShareSong: () -> Unit,
     onOptions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,6 +175,7 @@ fun ChatToolbar(
             label = "$userCount",
         )
         ToolbarSeparator()
+        ToolbarButton(R.drawable.ic_chat_song, stringResource(R.string.tb_share_song), canShareSong, onShareSong)
         ToolbarButton(R.drawable.ic_chat_clear, stringResource(R.string.tb_clear), true, onClear)
         ToolbarButton(R.drawable.ic_chat_quota, stringResource(R.string.tb_quota), true, onQuota)
     }
@@ -249,8 +263,8 @@ private fun MediaChip(link: MediaLinks.Link, onOpen: (String) -> Unit, tags: Aud
                 t.album?.let { stringResource(R.string.tag_album) to it },
             ).forEach { (l, v) ->
                 Row(Modifier.padding(top = 1.dp)) {
-                    Text("$l ", color = Win98.InkDim, fontFamily = W95FA, fontSize = 10.sp)
-                    Text(v, color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp, maxLines = 1)
+                    Text("$l ", color = Win98.InkDim, fontFamily = W95FA, fontSize = 11.sp)
+                    Text(v, color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1)
                 }
             }
         }
@@ -276,27 +290,34 @@ private fun PlatformBadge(platform: MediaLinks.Platform, url: String, onOpen: (S
  * be started (the channel and each PM window), so a PM upload gets the same feedback as the channel.
  */
 @Composable
-fun UploadProgress(progress: UploadClient.Progress?, modifier: Modifier = Modifier) {
+fun UploadProgress(progress: UploadClient.Progress?, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 progress?.let {
-                    stringResource(
+                    if (it.finished) stringResource(R.string.upload_checking) else stringResource(
                         R.string.uploading_progress, (it.fraction * 100).toInt(),
                         UploadClient.formatSize(it.sent), UploadClient.formatSize(it.total),
                     )
                 } ?: stringResource(R.string.uploading),
-                fontSize = 10.sp, fontFamily = W95FA, color = Win98.Ink,
+                fontSize = 11.sp, fontFamily = W95FA, color = Win98.Ink,
             )
-            progress?.let {
+            progress?.takeUnless { it.finished }?.let {
                 Text(
                     UploadClient.formatSpeed(it.bytesPerSecond),
-                    fontSize = 10.sp, fontFamily = W95FA, color = Win98.InkDim,
+                    fontSize = 11.sp, fontFamily = W95FA, color = Win98.InkDim,
                 )
             }
         }
         Spacer(Modifier.height(2.dp))
         Win98ProgressBar(fraction = progress?.fraction ?: 0f)
+        Spacer(Modifier.height(4.dp))
+        Win98Button(
+            stringResource(R.string.cancel),
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            enabled = progress != null && !progress.finished,
+            onClick = onCancel,
+        )
     }
 }
 
@@ -309,15 +330,15 @@ private fun StatusButton(status: ChatStatus, onClick: () -> Unit) {
     ) {
         StatusLed(status)
         Spacer(Modifier.width(4.dp))
-        Text(stringResource(status.label), color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp)
+        Text(stringResource(status.label), color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp)
     }
 }
 
 /** The round status light: a filled dot with a black rim, as the site draws it. */
 @Composable
-fun StatusLed(status: ChatStatus, size: Dp = 8.dp) {
+fun StatusLed(status: ChatStatus, size: Dp = 8.dp, modifier: Modifier = Modifier) {
     Box(
-        Modifier.size(size)
+        modifier.size(size)
             .clip(CircleShape)
             .background(Color(status.led))
             .drawBehind {
@@ -335,11 +356,10 @@ private fun ToolbarButton(
     held: Boolean = false,
     label: String? = null,
 ) {
-    // pressable() owns remembered state, so it is called unconditionally and the disabled state is
-    // expressed by swallowing the click rather than by swapping the modifier.
     Row(
         Modifier.background(Win98.Face)
-            .pressable { if (enabled) onClick() }
+            .semantics { selected = held }
+            .pressable(enabled, onClick)
             .then(if (held) Modifier.sunkenDeep() else Modifier)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -351,7 +371,7 @@ private fun ToolbarButton(
         )
         if (label != null) {
             Spacer(Modifier.width(3.dp))
-            Text(label, color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp)
+            Text(label, color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp)
         }
     }
 }
@@ -410,8 +430,10 @@ private fun TabButton(label: String, held: Boolean, flashing: Boolean, onClick: 
     // branch of an if would shift its slot every time the selection changes. The held look comes
     // from painting sunkenDeep() over the raised bevel afterwards.
     val press = Modifier.pressable(onClick)
+    val unread = stringResource(R.string.a11y_unread)
     Row(
         Modifier
+            .semantics { selected = held; if (flashing) stateDescription = unread }
             .background(Win98.Face)
             .then(press)
             .then(if (held) Modifier.sunkenDeep() else Modifier)
@@ -462,8 +484,10 @@ fun ChatLine(
     badge: UserRoster.Badge = UserRoster.Badge.NONE,
     callsEveryone: Boolean = false,
     onOpenLink: (String) -> Unit = {},
+    onNick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val currentOnNick by rememberUpdatedState(onNick)
     // Every kind of line goes through the same emote rendering. Splitting the MOTD and the notices
     // into their own plain-Text branches is what left their emotes showing as raw `:D`.
     val serverVoiced = msg.isMotd || msg.isSystem || msg.type in NOTICE_TYPES
@@ -471,7 +495,7 @@ fun ChatLine(
     // Computed unconditionally. A `remember` inside one branch of a when shifts its slot whenever a
     // reused row changes kind — which is how LazyColumn recycles — and that broke MOTD rendering
     // outright rather than merely misdrawing it.
-    val nickPrefix: AnnotatedString? = remember(msg.user, msg.type, serverVoiced, colors, badge) {
+    val nickPrefix: AnnotatedString? = remember(msg.user, msg.type, serverVoiced, colors, badge, onNick != null) {
         when {
             // MOTD lines are the server talking, not a user: no `<nick>`, no bullet.
             msg.isMotd -> null
@@ -488,9 +512,17 @@ fun ChatLine(
                         UserRoster.Badge.VOICE -> withStyle(SpanStyle(color = ReservedMagenta, fontWeight = FontWeight.Bold)) { append("+") }
                         UserRoster.Badge.NONE -> {}
                     }
-                    withStyle(SpanStyle(color = nickColor, fontWeight = FontWeight.Bold)) {
-                        append("<${msg.user}>")
-                    }
+                    val action = msg.type == "action"
+                    val name = AnnotatedString(
+                        if (action) "* ${msg.user}" else "<${msg.user}>",
+                        SpanStyle(
+                            color = nickColor, fontWeight = FontWeight.Bold,
+                            fontStyle = if (action) FontStyle.Italic else FontStyle.Normal,
+                        ),
+                    )
+                    if (onNick == null) append(name)
+                    // Empty styles: with none at all, Material underlines every link.
+                    else withLink(LinkAnnotation.Clickable("nick", TextLinkStyles()) { currentOnNick?.invoke() }) { append(name) }
                     append(" ")
                 }
             }
@@ -508,10 +540,12 @@ fun ChatLine(
     }
 
     EmoteText(
-        text = msg.text,
+        // A private action arrives with its command.
+        text = if (msg.type == "action") msg.text.removePrefix("/me ") else msg.text,
         prefix = prefix,
         color = if (serverVoiced) inkFor(msg.type) else Win98.Ink,
         bold = serverVoiced,
+        italic = msg.type == "action",
         // Server notices are not conversation, so an "@name" in "X joined" must not light up.
         mentionNicks = if (serverVoiced) emptyList() else mentionNicks,
         me = me,
@@ -531,6 +565,7 @@ private fun EmoteText(
     prefix: AnnotatedString?,
     color: Color,
     bold: Boolean,
+    italic: Boolean = false,
     mentionNicks: List<String> = emptyList(),
     me: String? = null,
     callsEveryone: Boolean = false,
@@ -620,6 +655,21 @@ private fun EmoteText(
         fontFamily = W95FA,
         fontSize = 12.sp * scale,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+    )
+}
+
+/** The message being answered, on one line above the answer. A tap leads to the original. */
+@Composable
+fun ReplyQuoteLine(quote: ReplyQuote, onClick: () -> Unit) {
+    val edge = Win98.InkDim
+    Text(
+        "${quote.user}: ${quote.text}",
+        color = Win98.InkDim, fontFamily = W95FA, fontSize = 11.sp * LocalChatFontScale.current,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().tappable(onClick).padding(start = 4.dp, top = 3.dp)
+            .drawBehind { drawRect(edge, size = size.copy(width = 2.dp.toPx())) }
+            .padding(start = 7.dp, top = 2.dp, bottom = 2.dp),
     )
 }
 
@@ -697,15 +747,18 @@ fun UserListPanel(
     colors: Map<String, String>,
     onPick: (String) -> Unit,
     onLongPick: (ChatUser) -> Unit = {},
+    ignored: Set<String> = emptySet(),
     modifier: Modifier = Modifier,
 ) {
     val scale = LocalChatFontScale.current
+    val openPm = stringResource(R.string.chat_private)
+    val moreActions = stringResource(R.string.menu_options)
     Column(
         modifier.fillMaxWidth().background(Win98.Sunken).sunkenDeep().padding(4.dp),
     ) {
         Text(
             stringResource(R.string.users_online, users.size),
-            color = Win98.Ink, fontFamily = W95FA, fontSize = 10.sp * scale,
+            color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp * scale,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(2.dp))
@@ -716,18 +769,24 @@ fun UserListPanel(
             val list = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).win98ScrollBar(list), state = list) {
                 lazyItems(UserRoster.sorted(users), key = { it.nickname }) { user ->
+                    val isIgnored = user.nickname.lowercase() in ignored
                     // Tapping a name opens a private conversation with them - the only way in, since
                     // there is no other affordance for starting one.
                     Row(
                         Modifier.fillMaxWidth()
                             .tappable(
                                 onClick = { onPick(user.nickname) },
+                                onClickLabel = openPm,
                                 onLongClick = { onLongPick(user) },
+                                onLongClickLabel = moreActions,
                             )
-                            .padding(vertical = 3.dp, horizontal = 2.dp),
+                            .padding(vertical = 3.dp, horizontal = 2.dp)
+                            .alpha(if (isIgnored) 0.5f else 1f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StatusLed(ChatStatus.fromWire(user.status))
+                        val status = ChatStatus.fromWire(user.status)
+                        val statusLabel = stringResource(status.label)
+                        StatusLed(status, modifier = Modifier.semantics { contentDescription = statusLabel })
                         Spacer(Modifier.width(5.dp))
                         // The badge and its colour follow the website exactly: a red @ for admins, a
                         // blue @ for moderators, green + for bridge bots, and magenta + for reserved nicks.
@@ -739,12 +798,20 @@ fun UserListPanel(
                             UserRoster.Badge.VOICE -> RolePrefix("+", ReservedMagenta)
                             UserRoster.Badge.NONE -> {}
                         }
+                        if (user.onApp && !user.bot) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_chat_phone),
+                                contentDescription = stringResource(R.string.users_on_app),
+                                modifier = Modifier.padding(end = 3.dp).size(14.dp * scale),
+                            )
+                        }
                         Text(
                             user.nickname,
                             color = if (user.bot) BotGreen
                                 else Color(NickColors.forNick(user.nickname, colors).toColorInt()),
                             fontFamily = W95FA,
                             fontSize = 11.sp * scale,
+                            textDecoration = if (isIgnored) TextDecoration.LineThrough else null,
                         )
                     }
                 }
@@ -764,9 +831,11 @@ fun ChatInput(
     onToggleEmotes: () -> Unit,
     uploadsEnabled: Boolean,
     onUpload: () -> Unit,
+    focusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier,
 ) {
     val scale = LocalChatFontScale.current
+    val fieldLabel = stringResource(R.string.a11y_message)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.weight(1f).background(Win98.Sunken).sunken()
@@ -788,14 +857,15 @@ fun ChatInput(
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
                 textStyle = TextStyle(color = Win98.Ink, fontFamily = W95FA, fontSize = 12.sp * scale),
                 cursorBrush = SolidColor(Win98.Ink),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = fieldLabel }.focusRequester(focusRequester),
             )
         }
         Spacer(Modifier.width(4.dp))
         // The site uses the `:)` emote itself as the picker's button; so does this.
         Box(
             Modifier.background(Win98.Face)
-                .pressable { if (enabled) onToggleEmotes() }
+                .semantics { selected = emotesShown }
+                .pressable(enabled, onToggleEmotes)
                 .then(if (emotesShown) Modifier.sunkenDeep() else Modifier)
                 .padding(5.dp).alpha(if (enabled) 1f else 0.35f),
         ) {
@@ -808,7 +878,7 @@ fun ChatInput(
         Spacer(Modifier.width(4.dp))
         Box(
             Modifier.background(Win98.Face)
-                .pressable { if (enabled && uploadsEnabled) onUpload() }
+                .pressable(enabled && uploadsEnabled, onUpload)
                 .padding(5.dp),
         ) {
             Image(
@@ -819,7 +889,7 @@ fun ChatInput(
         }
         Spacer(Modifier.width(4.dp))
         Box(
-            Modifier.background(Win98.Face).pressable { if (enabled) onSend() }
+            Modifier.background(Win98.Face).pressable(enabled, onSend)
                 .padding(horizontal = 10.dp, vertical = 8.dp)
                 .alpha(if (enabled) 1f else 0.35f),
         ) {
@@ -835,27 +905,34 @@ fun ChatInput(
  */
 @Composable
 fun UploadStagingBar(name: String, size: Long, isImage: Boolean, onClear: () -> Unit) {
+    val sizeLabel = when {
+        size <= 0 -> ""
+        size >= 1024 * 1024 -> "  (%.1f MB)".format(size / (1024.0 * 1024.0))
+        else -> "  (%.0f KB)".format(size / 1024.0)
+    }
+    ComposerBar((if (isImage) "🖼 " else "📎 ") + name + sizeLabel, onClear)
+}
+
+/** One line above the composer about what the next Send carries, with a ✕ to drop it. */
+@Composable
+fun ComposerBar(text: String, onClear: () -> Unit) {
+    val removeLabel = stringResource(R.string.cancel)
     Row(
         Modifier.fillMaxWidth().background(Win98.Sunken).sunken()
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val sizeLabel = when {
-            size <= 0 -> ""
-            size >= 1024 * 1024 -> "  (%.1f MB)".format(size / (1024.0 * 1024.0))
-            else -> "  (%.0f KB)".format(size / 1024.0)
-        }
         Text(
-            (if (isImage) "🖼 " else "📎 ") + name + sizeLabel,
-            color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1,
+            text,
+            color = Win98.Ink, fontFamily = W95FA, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(6.dp))
         Box(
-            Modifier.background(Win98.Face).pressable(onClear)
+            Modifier.background(Win98.Face).pressable(onClear).semantics { contentDescription = removeLabel }
                 .padding(horizontal = 7.dp, vertical = 2.dp),
         ) {
-            Text("✕", color = Win98.Ink, fontFamily = W95FA, fontSize = 12.sp)
+            Text("✕", color = Win98.Ink, fontFamily = W95FA, fontSize = 12.sp, modifier = Modifier.clearAndSetSemantics { })
         }
     }
 }

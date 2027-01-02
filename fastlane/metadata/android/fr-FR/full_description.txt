@@ -1,0 +1,36 @@
+Emportez Yumi Co. Radio partout avec vous.
+
+Yumi Co. Radio est une webradio qui diffuse du Future Funk, de la City Pop, de la Nu Disco et de la Vaporwave 24 h/24. Son application Android officielle dispose d’un lecteur natif et est disponible en anglais, français, espagnol, allemand et japonais.
+
+Retrouvez le style rétro de Windows 9x inspiré de Star OS, le site de la radio : menu Démarrer, fenêtres, barre des tâches et lecteur hi-fi avec écran fluorescent et quatre visualiseurs. La version 1.6 apporte onze thèmes, vos propres couleurs et trois widgets pour l’écran d’accueil.
+
+ÉCOUTER
+- Lecture en arrière-plan et sur l’écran de verrouillage, avec commandes depuis les notifications, le casque ou le Bluetooth.
+- Android Auto : parcourez la radio, lancez votre flux enregistré, voyez le titre en cours et utilisez les boutons J’aime, Arrêter et Je n’aime pas depuis le tableau de bord.
+- Affichage de la pochette, de l’artiste, du titre, du débit et du vu-mètre.
+- Trois qualités de flux : 256 ou 128 kbit/s en MP3, ou 64 kbit/s en AAC.
+- Égaliseur à dix bandes avec 22 préréglages, sélection du flux intégrée au lecteur, minuterie d’arrêt et partage.
+- Mini-lecteur visible pendant la navigation.
+- Trois widgets pour l’écran d’accueil : l’écran du lecteur, une fenêtre classique et un mini-lecteur. Un bouton des réglages rapides lance ou arrête la radio.
+
+DÉCOUVRIR
+- Historique complet des titres, par jour, avec pochettes et recherche.
+- Grille des programmes : émission en cours et à venir.
+- Votez pour ou contre un titre depuis le lecteur, les notifications, l’écran de verrouillage ou Android Auto. Aucun compte n’est nécessaire pour voter.
+- Classements des titres les plus et les moins appréciés du jour, de la semaine et du mois. Consultez vos votes et modifiez-les tant que la période est ouverte.
+- Touchez un titre pour le copier ou le rechercher sur YouTube, Google ou Spotify.
+
+CHAT EN DIRECT
+- Discutez avec les auditeurs et les animateurs : canaux, messages privés, emojis, mentions et partage d’images ou de fichiers.
+- Retrouvez les messages des dernières 24 heures en arrivant, répondez à un message et ignorez une personne.
+- Partagez le morceau en cours d’une touche, et annulez un envoi en cours.
+- Couleurs de pseudo, statut de présence et canal Activité dédié aux arrivées et aux départs.
+- Connexion en arrière-plan facultative, avec notifications de tous les messages, des mentions et messages privés uniquement, ou aucune.
+- Sélecteur de 370 emojis avec catégories et recherche.
+
+À VOTRE IMAGE
+- Onze thèmes Star OS, clairs ou sombres, et choix de fonds de bureau.
+- Changez les couleurs des barres de titre, des fenêtres, de l’écran du lecteur et du bureau. Enregistrez vos thèmes et partagez-les avec un code court.
+- Sans publicité. L’écoute ne nécessite aucun compte. Un compte facultatif permet de réserver votre pseudo, de partager des fichiers dans le chat et de synchroniser vos votes entre appareils.
+- Sans statistiques d’utilisation ni pistage. La vérification facultative des mises à jour est désactivée par défaut.
+- Application libre et open source sous GPLv3.

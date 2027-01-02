@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Someone on the Android app: a 1990s mobile phone with a stub antenna. Own drawing, on a
+       16-pixel grid because it is shown at that size in the user list. -->
+  <path fill="#000" d="M4 0h3v3h6v13H3V3h1z"/>
+  <path fill="#808080" d="M5 1h1v3H5z"/>
+  <path fill="#C0C0C0" d="M4 4h8v11H4z"/>
+  <path fill="#FFF" d="M4 4h7v1H5v9H4z"/>
+  <path fill="#808080" d="M11 5h1v10H5v-1h6z"/>
+  <!-- lit screen -->
+  <path fill="#004000" d="M5 5h6v4H5z"/>
+  <path fill="#5CE65C" d="M6 6h4v2H6z"/>
+  <!-- keys -->
+  <path fill="#202020" d="M5 10h1v1H5zM7 10h2v1H7zM10 10h1v1h-1zM5 12h1v1H5zM7 12h2v1H7zM10 12h1v1h-1z"/>
+</svg>

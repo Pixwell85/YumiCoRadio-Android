@@ -203,7 +203,18 @@ fun Shell(
                 }
             }
             Screen.Options -> {
-                SubView(stringResource(R.string.window_options), R.drawable.ic_win_settings, ratingsVm, close, onMinimize) { SettingsContent(vm) }
+                var askToApply by remember { mutableStateOf(false) }
+                val closeOptions = { vm.discardSettings(); close() }
+                SubView(
+                    stringResource(R.string.window_options), R.drawable.ic_win_settings, ratingsVm,
+                    onClose = { if (vm.settingsPending()) askToApply = true else closeOptions() }, onMinimize,
+                ) { SettingsContent(vm, onDone = closeOptions) }
+                if (askToApply) ApplyChangesQuestion(
+                    title = stringResource(R.string.window_options),
+                    onYes = { vm.applySettings(); closeOptions() },
+                    onNo = closeOptions,
+                    onCancel = { askToApply = false },
+                )
             }
             Screen.Contact ->
                 SubView(stringResource(R.string.window_contact), R.drawable.ic_win_contact, ratingsVm, close, onMinimize) {

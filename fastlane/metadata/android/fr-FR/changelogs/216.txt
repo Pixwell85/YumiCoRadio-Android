@@ -1,0 +1,7 @@
+- Trois widgets pour l’écran d’accueil : l’écran du lecteur, une fenêtre classique et un mini-lecteur.
+- Onze thèmes et vos propres couleurs, à enregistrer et à partager.
+- Nouvelles fenêtres d’options avec onglets, OK, Annuler et Appliquer.
+- Chat : messages des dernières 24 heures, réponses, personnes ignorées et partage du morceau.
+- Annulation d’un envoi en cours.
+- Bouton des réglages rapides pour lancer ou arrêter la radio.
+- Petits textes agrandis.

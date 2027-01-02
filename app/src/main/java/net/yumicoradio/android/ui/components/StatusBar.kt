@@ -54,14 +54,14 @@ fun StatusField(modifier: Modifier = Modifier, content: @Composable RowScope.() 
     )
 }
 
-/** Status bar text: 10sp, single line, ellipsised — matches the site's 10px fields. */
+/** Status bar text: single line, ellipsised. */
 @Composable
 fun StatusText(text: String, modifier: Modifier = Modifier) {
     Text(
-        text, fontSize = 10.sp, color = Win98.Ink,
+        text, fontSize = 11.sp, color = Win98.Ink,
         // Drop the font's built-in top/bottom padding and center the line box, so the glyphs sit
         // in the true middle of the 20dp field instead of riding low against the bottom groove.
-        lineHeight = 10.sp,
+        lineHeight = 11.sp,
         style = androidx.compose.material3.LocalTextStyle.current.copy(
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle = LineHeightStyle(

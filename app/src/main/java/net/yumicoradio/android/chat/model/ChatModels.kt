@@ -46,12 +46,28 @@ data class ChatMessage(
     val localOrder: Long = 0,
     /** Opaque server reference used only for authoritative public-message removal. */
     val messageId: String? = null,
+    /** The message this one answers, as quoted by the server. */
+    val replyTo: ReplyQuote? = null,
+    /** Said while we were not there: drawn paler. */
+    val old: Boolean = false,
 ) {
+    /** Shown on the first arrival, above the welcome lines, rather than missed during a lost connection. */
+    val isArrivalHistory: Boolean get() = old && localOrder == 0L
+
+    /** Written by someone (bridge bots included), as opposed to the server's own lines. */
+    val isFromPerson: Boolean get() = type in PERSON_TYPES && !isMotd
+
     val isSystem: Boolean get() = type == "system"
 
     /** MOTD lines are authored by the server, so they render without a nickname. */
     val isMotd: Boolean get() = user == "MOTD"
+
+    private companion object {
+        val PERSON_TYPES = setOf("user", "action", "bot", "message")
+    }
 }
+
+data class ReplyQuote(val messageId: String, val user: String, val text: String)
 
 data class ChatUser(
     val nickname: String,
@@ -64,6 +80,8 @@ data class ChatUser(
     val bot: Boolean = false,
     /** Account-backed moderator flag, independent from the reserved-nickname role. */
     val moderator: Boolean = false,
+    /** Connected with this app rather than the website. Cosmetic: the server never trusts it either. */
+    val onApp: Boolean = false,
 )
 
 enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED }

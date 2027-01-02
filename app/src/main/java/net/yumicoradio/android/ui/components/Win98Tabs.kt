@@ -57,7 +57,10 @@ fun Win98Tabs(
                         .offset(y = if (front) 2.dp else 0.dp)
                         .background(Win98.Face)
                         .drawBehind { tabEdges(front) }
-                        .selectable(selected = front, enabled = on, role = Role.Tab) { onSelect(i) },
+                        .selectable(
+                            selected = front, interactionSource = null, indication = null,
+                            enabled = on, role = Role.Tab,
+                        ) { onSelect(i) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

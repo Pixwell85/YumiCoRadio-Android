@@ -31,7 +31,7 @@ class Win98PaletteTest {
      */
     @After
     fun restoreLightTheme() {
-        Win98.setDark(false)
+        Win98.use(Win98Palette.Light)
     }
 
     /** `windowColorPresets['win2000']`, the `defaultWcPreset` of theme19. */
@@ -180,11 +180,11 @@ class Win98PaletteTest {
 
     /** Switching themes must actually move the object every component reads through. */
     @Test
-    fun `setDark swaps the active palette and back`() {
-        Win98.setDark(true)
+    fun `use swaps the active palette and back`() {
+        Win98.use(Win98Palette.Dark)
         assertEquals(Win98Palette.Dark.face, Win98.Face)
         assertEquals(Win98Palette.Dark.ink, Win98.Ink)
-        Win98.setDark(false)
+        Win98.use(Win98Palette.Light)
         assertEquals(Win98Palette.Light.face, Win98.Face)
         assertEquals(Color.White, Win98.Highlight)
     }

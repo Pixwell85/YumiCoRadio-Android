@@ -9,12 +9,15 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.Response
 import org.json.JSONObject
+import java.io.IOException
 
 /** Builds the wire request without ever placing the capability after the file in multipart data. */
 internal fun buildUploadRequest(
@@ -46,11 +49,39 @@ class UploadClient(private val http: OkHttpClient) {
     sealed interface Result {
         data class Success(val url: String, val filename: String, val size: Long) : Result
         data class Failure(val message: String) : Result
+        data object Cancelled : Result
     }
 
     /** Bytes sent so far, the total, and the current rate — what the site's overlay shows. */
-    data class Progress(val sent: Long, val total: Long, val bytesPerSecond: Double) {
+    data class Progress(
+        val sent: Long,
+        val total: Long,
+        val bytesPerSecond: Double,
+        /** Everything is sent: the server has the file, so it is too late to cancel. */
+        val finished: Boolean = false,
+    ) {
         val fraction: Float get() = if (total <= 0) 0f else (sent.toFloat() / total).coerceIn(0f, 1f)
+    }
+
+    @Volatile
+    private var call: Call? = null
+
+    /** Stops the upload in flight. The server drops the partial file and does not count it. */
+    fun cancel() {
+        call?.cancel()
+    }
+
+    /** Runs [request]; null when [cancel] stopped it. */
+    internal fun <T> send(request: Request, read: (Response) -> T): T? {
+        val current = http.newCall(request)
+        call = current
+        return try {
+            current.execute().use(read)
+        } catch (e: IOException) {
+            if (current.isCanceled()) null else throw e
+        } finally {
+            call = null
+        }
     }
 
     suspend fun upload(
@@ -84,7 +115,7 @@ class UploadClient(private val http: OkHttpClient) {
         )
 
         runCatching {
-            http.newCall(request).execute().use { response ->
+            send(request) { response ->
                 val text = response.body?.string().orEmpty()
                 if (response.isSuccessful) {
                     val json = JSONObject(text)
@@ -96,7 +127,7 @@ class UploadClient(private val http: OkHttpClient) {
                 } else {
                     Result.Failure(serverMessage(context, text, response.code))
                 }
-            }
+            } ?: Result.Cancelled
         }.getOrElse { Result.Failure(context.getString(R.string.upload_failed, it.message.orEmpty())) }
     }
 
@@ -181,8 +212,8 @@ class UploadClient(private val http: OkHttpClient) {
                 }
                 val seconds = (System.nanoTime() - started) / 1_000_000_000.0
                 val rate = if (seconds > 0) sent / seconds else 0.0
-                onProgress(Progress(sent, if (length >= 0) length else sent, rate))
                 sink.flush()
+                onProgress(Progress(sent, if (length >= 0) length else sent, rate, finished = true))
             }
         }
 

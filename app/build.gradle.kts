@@ -40,8 +40,8 @@ android {
         // so building v2/v3-only keeps the reproducible build verifiable on their side.
         minSdk = 24
         targetSdk = 36
-        versionCode = 206
-        versionName = "1.5.2912"
+        versionCode = 216
+        versionName = "1.6.0"
 
     }
 
